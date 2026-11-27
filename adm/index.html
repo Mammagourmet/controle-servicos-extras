@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-adm-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-adm-180.png" />
-  <link rel="stylesheet" href="../css/styles.css?v=1.2.3" />
+  <link rel="stylesheet" href="../css/styles.css?v=1.2.4" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -971,6 +971,10 @@
                 <select id="cmp-filtro-empresa" class="form-control"></select>
               </div>
               <div>
+                <label class="form-label">Estabelecimento</label>
+                <input type="text" id="cmp-filtro-estab" class="form-control" placeholder="Filtrar estabelecimento..." />
+              </div>
+              <div>
                 <label class="form-label">Tipo de Documento</label>
                 <select id="cmp-filtro-tipo" class="form-control">
                   <option value="TODOS">Todos os Tipos</option>
@@ -1010,9 +1014,10 @@
                   <tr>
                     <th>Data</th>
                     <th>Empresa</th>
+                    <th>Estabelecimento</th>
                     <th>Tipo Doc.</th>
                     <th>Nº Comprovante</th>
-                    <th>Estabelecimento / Descrição</th>
+                    <th>Descrição</th>
                     <th>Forma Pagto</th>
                     <th>Rateio</th>
                     <th>Valor Empresa</th>
@@ -1105,10 +1110,75 @@
     </div>
   </div>
 
-  <script src="../js/config.js?v=1.2.3"></script>
-  <script src="../js/db.js?v=1.2.3"></script>
-  <script src="../js/adm.js?v=1.2.3"></script>
-  <script src="../js/pwa.js?v=1.2.3"></script>
+  <!-- MODAL DE EDIÇÃO DE COMPRA AVULSA / CUPOM -->
+  <div id="modal-editar-compra" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="panel-header">
+        <h3 class="panel-title">Editar Compra Avulsa / Comprovante</h3>
+        <button type="button" id="btn-fechar-modal-editar-compra" class="btn btn-outline btn-sm">Fechar</button>
+      </div>
+      <form id="form-editar-compra">
+        <input type="hidden" id="edit-cmp-id" />
+        <div class="filters-grid">
+          <div>
+            <label class="form-label">Empresa</label>
+            <select id="edit-cmp-empresa" class="form-control" required></select>
+          </div>
+          <div>
+            <label class="form-label">Data da Compra</label>
+            <input type="date" id="edit-cmp-data" class="form-control" required />
+          </div>
+        </div>
+        <div class="filters-grid">
+          <div>
+            <label class="form-label">Tipo de Documento</label>
+            <select id="edit-cmp-tipo" class="form-control" required>
+              <option value="Cupom Fiscal">Cupom Fiscal</option>
+              <option value="Nota Fiscal">Nota Fiscal</option>
+              <option value="Comprovante Cartão">Comprovante Cartão</option>
+              <option value="Recibo">Recibo</option>
+              <option value="Sem Comprovante">Sem Comprovante</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Nº do Comprovante / NF</label>
+            <input type="text" id="edit-cmp-numero" class="form-control" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Estabelecimento / Loja</label>
+          <input type="text" id="edit-cmp-estab" class="form-control" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Descrição da Compra</label>
+          <input type="text" id="edit-cmp-descricao" class="form-control" />
+        </div>
+        <div class="filters-grid">
+          <div>
+            <label class="form-label">Forma de Pagamento</label>
+            <select id="edit-cmp-forma" class="form-control" required>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Cartão de Débito">Cartão de Débito</option>
+              <option value="PIX">PIX</option>
+              <option value="Dinheiro">Dinheiro</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label">Valor da Empresa (R$)</label>
+            <input type="number" id="edit-cmp-valor" class="form-control" step="0.01" min="0.01" required />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+          <button type="submit" class="btn btn-success">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="../js/config.js?v=1.2.4"></script>
+  <script src="../js/db.js?v=1.2.4"></script>
+  <script src="../js/adm.js?v=1.2.4"></script>
+  <script src="../js/pwa.js?v=1.2.4"></script>
   <script>
     window.initPwaModule({
       appKey: "adm_painel",

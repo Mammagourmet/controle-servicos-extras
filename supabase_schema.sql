@@ -191,6 +191,7 @@ CREATE TABLE IF NOT EXISTS public.compras_avulsas (
     empresa_nome TEXT NOT NULL,
     tipo_documento TEXT NOT NULL,
     numero_documento TEXT DEFAULT '',
+    estabelecimento TEXT DEFAULT '',
     descricao TEXT NOT NULL,
     forma_pagamento TEXT NOT NULL,
     data_compra DATE NOT NULL,
@@ -203,6 +204,8 @@ CREATE TABLE IF NOT EXISTS public.compras_avulsas (
     criado_em TIMESTAMPTZ DEFAULT NOW(),
     atualizado_em TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.compras_avulsas ADD COLUMN IF NOT EXISTS estabelecimento TEXT DEFAULT '';
 
 CREATE INDEX IF NOT EXISTS idx_compras_avulsas_data ON public.compras_avulsas(data_compra);
 CREATE INDEX IF NOT EXISTS idx_compras_avulsas_empresa ON public.compras_avulsas(empresa_id);

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-se-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-se-180.png" />
-  <link rel="stylesheet" href="../css/styles.css?v=1.2.3" />
+  <link rel="stylesheet" href="../css/styles.css?v=1.2.4" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -384,18 +384,32 @@
           <div id="box-rateio-preview" class="rateio-preview-box hidden"></div>
         </div>
 
-        <!-- 4. Descrição / Estabelecimento -->
+        <!-- 4. Estabelecimento / Loja (com identificação inteligente acima do teclado) -->
         <div class="form-group">
-          <label class="form-label" for="campo-cmp-descricao">
-            <span class="step-num" style="background:#dcfce7; color:#047857;">4</span>Estabelecimento / Descrição da compra
+          <label class="form-label" for="campo-cmp-estabelecimento">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">4</span>Estabelecimento / Loja
           </label>
-          <input type="text" id="campo-cmp-descricao" class="form-control" placeholder="Ex: Atacadão, mercado, material de limpeza..." required />
+          <div class="search-combobox">
+            <input type="text" id="campo-cmp-estabelecimento" class="form-control search-input" placeholder="Ex: Atacadão, Assaí, Posto..." required autocomplete="off" />
+            <button type="button" id="btn-limpar-cmp-estab" class="search-clear-btn hidden" title="Limpar estabelecimento">&times;</button>
+            <input type="hidden" id="campo-cmp-estab-id" />
+            <div id="match-cmp-estab" class="search-auto-match hidden"></div>
+            <div id="lista-cmp-estab" class="search-dropdown hidden"></div>
+          </div>
         </div>
 
-        <!-- 5. Forma de Pagamento -->
+        <!-- 5. Descrição da Compra (Itens) -->
+        <div class="form-group">
+          <label class="form-label" for="campo-cmp-descricao">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">5</span>Descrição / Itens comprados (opcional)
+          </label>
+          <input type="text" id="campo-cmp-descricao" class="form-control" placeholder="Ex: Material de limpeza, descartáveis, bebidas..." />
+        </div>
+
+        <!-- 6. Forma de Pagamento -->
         <div class="form-group">
           <label class="form-label">
-            <span class="step-num" style="background:#dcfce7; color:#047857;">5</span>Forma de pagamento
+            <span class="step-num" style="background:#dcfce7; color:#047857;">6</span>Forma de pagamento
           </label>
           <div class="forma-grid">
             <div class="turno-option">
@@ -417,17 +431,17 @@
           </div>
         </div>
 
-        <!-- 6. Data e Valor Total -->
+        <!-- 7. Data e 8. Valor Total -->
         <div class="form-group">
           <label class="form-label" for="campo-cmp-data">
-            <span class="step-num" style="background:#dcfce7; color:#047857;">6</span>Data da compra
+            <span class="step-num" style="background:#dcfce7; color:#047857;">7</span>Data da compra
           </label>
           <input type="date" id="campo-cmp-data" class="form-control" required />
         </div>
 
         <div class="form-group">
           <label class="form-label" for="campo-cmp-valor">
-            <span class="step-num" style="background:#dcfce7; color:#047857;">7</span>Valor total da compra (R$)
+            <span class="step-num" style="background:#dcfce7; color:#047857;">8</span>Valor total da compra (R$)
           </label>
           <input type="number" id="campo-cmp-valor" class="form-control" step="0.01" min="0.01" placeholder="0,00" required />
         </div>
@@ -443,10 +457,10 @@
   <!-- Painel fixo acima do teclado do celular para mostrar identificação e sugestões -->
   <div id="keyboard-match-dock" class="keyboard-dock hidden"></div>
 
-  <script src="../js/config.js?v=1.2.3"></script>
-  <script src="../js/db.js?v=1.2.3"></script>
-  <script src="../js/lancamentos.js?v=1.2.3"></script>
-  <script src="../js/pwa.js?v=1.2.3"></script>
+  <script src="../js/config.js?v=1.2.4"></script>
+  <script src="../js/db.js?v=1.2.4"></script>
+  <script src="../js/lancamentos.js?v=1.2.4"></script>
+  <script src="../js/pwa.js?v=1.2.4"></script>
   <script>
     window.initPwaModule({
       appKey: "se_extras",

@@ -65,6 +65,11 @@ document.addEventListener("DOMContentLoaded", async () => {
   const inpCmpNumero = document.getElementById("campo-cmp-numero");
   const listaCmpEmpresas = document.getElementById("lista-cmp-empresas");
   const boxRateioPreview = document.getElementById("box-rateio-preview");
+  const inpCmpEstab = document.getElementById("campo-cmp-estabelecimento");
+  const inpCmpEstabId = document.getElementById("campo-cmp-estab-id");
+  const btnLimparCmpEstab = document.getElementById("btn-limpar-cmp-estab");
+  const matchCmpEstab = document.getElementById("match-cmp-estab");
+  const listaCmpEstab = document.getElementById("lista-cmp-estab");
   const inpCmpDesc = document.getElementById("campo-cmp-descricao");
   const inpCmpData = document.getElementById("campo-cmp-data");
   const inpCmpValor = document.getElementById("campo-cmp-valor");
@@ -180,7 +185,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  function createSearchCombobox({ inputEl, hiddenEl, dropdownEl, matchEl, clearBtnEl, getItems, onSelect, emptyText, minChars = 2, isFornTheme = false }) {
+  function createSearchCombobox({ inputEl, hiddenEl, dropdownEl, matchEl, clearBtnEl, getItems, onSelect, emptyText, minChars = 2, isFornTheme = false, allowCustomText = false }) {
     let lastAutoItem = null;
 
     function filtrarOrdenado(termo) {
@@ -257,6 +262,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       hideMatch();
       if (filtrados.length === 0) {
+        if (allowCustomText) {
+          hideKeyboardDock();
+          return;
+        }
         showKeyboardDock(`
           <div class="search-dropdown-header">
             <span>Nenhum resultado</span>
@@ -375,6 +384,38 @@ document.addEventListener("DOMContentLoaded", async () => {
         }));
     },
     onSelect: () => atualizarValorAutomatico()
+  });
+
+  const comboCmpEstab = createSearchCombobox({
+    inputEl: inpCmpEstab,
+    hiddenEl: inpCmpEstabId,
+    dropdownEl: listaCmpEstab,
+    matchEl: matchCmpEstab,
+    clearBtnEl: btnLimparCmpEstab,
+    isFornTheme: true,
+    allowCustomText: true,
+    getItems: () => {
+      const store = window.DB.loadLocalStore();
+      const nomesMap = new Map();
+      for (const c of (store.compras_avulsas || [])) {
+        const nome = String(c.estabelecimento || "").trim();
+        if (nome) nomesMap.set(normalizarTexto(nome), nome);
+      }
+      for (const f of (store.fornecedores || [])) {
+        const nome = String(f.nome || "").trim();
+        if (nome && !nomesMap.has(normalizarTexto(nome))) {
+          nomesMap.set(normalizarTexto(nome), nome);
+        }
+      }
+      return Array.from(nomesMap.values())
+        .sort((a, b) => a.localeCompare(b))
+        .map(nome => ({
+          id: nome,
+          label: nome,
+          displayText: nome,
+          searchText: nome
+        }));
+    }
   });
 
   const comboForn = createSearchCombobox({
@@ -690,7 +731,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   function extrairDadosDeTextoOcr(textoBruto) {
     const txt = String(textoBruto || "");
     const upper = txt.toUpperCase();
-    const res = { tipo: "", forma: "", numero: "", candidatos: [], valor: null, data: "" };
+    const res = { tipo: "", forma: "", numero: "", estabelecimento: "", candidatos: [], valor: null, data: "" };
+
+    // 0. Tenta extrair o nome do estabelecimento nas primeiras linhas do comprovante/cupom
+    const linhasTopo = txt.split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 4).slice(0, 7);
+    const rxRuidoTopo = /VIA\s*(DO\s*)?CLIENTE|VIA\s*ESTABELECIMENTO|COMPROVANTE|CUPOM\s*FISCAL|DANFE|EXTRATO|DOCUMENTO\s*AUXILIAR|CNPJ|CPF|IE:|IM:|DATA|HORA|TEL|FONE|RUA|AV\.|AVENIDA|RODOVIA|CEP|BRASIL|CREDITO|DEBITO|MASTERCARD|VISA|ELO|CIELO|REDE|STONE|GETNET|PAGSEGURO|SUMUP|SICREDI/i;
+    for (const linha of linhasTopo) {
+      if (rxRuidoTopo.test(linha)) continue;
+      if (/^\d[\d\s./\-:]*$/.test(linha)) continue; // Só números/datas
+      if (!/[A-Za-zÀ-ÿ]{3,}/.test(linha)) continue;
+      const limpa = linha.replace(/^[^A-Za-zÀ-ÿ0-9]+|[^A-Za-zÀ-ÿ0-9]+$/g, "").trim();
+      if (limpa.length >= 4 && limpa.length <= 45) {
+        res.estabelecimento = limpa;
+        break;
+      }
+    }
 
     // 1. Detecta tipo de documento
     if (/NFC-?E|CUPOM\s*FISCAL|EXTRATO\s*NO\.?\s*\d+|SAT|CCF|COO/i.test(upper)) {
@@ -899,6 +954,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!inpCmpNumero.value && ocrDados.numero) {
           inpCmpNumero.value = ocrDados.numero;
           achados.push(`Nº ${ocrDados.numero}`);
+        }
+        if (!inpCmpEstab.value && ocrDados.estabelecimento) {
+          inpCmpEstab.value = ocrDados.estabelecimento;
+          btnLimparCmpEstab.classList.remove("hidden");
+          achados.push(ocrDados.estabelecimento);
         }
         if (ocrDados.valor) {
           inpCmpValor.value = ocrDados.valor.toFixed(2);
@@ -1308,6 +1368,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           empresa_ids: empresaIds,
           tipo_documento: selCmpTipo.value,
           numero_documento: inpCmpNumero.value.trim(),
+          estabelecimento: inpCmpEstab.value.trim(),
           descricao: inpCmpDesc.value.trim(),
           forma_pagamento: formaChecked ? formaChecked.value : "Cartão de Crédito",
           data_compra: inpCmpData.value,
@@ -1321,6 +1382,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       const dataMantida = inpCmpData.value;
       formCompraAvulsa.reset();
+      comboCmpEstab.clearSelection(false);
       inpCmpData.value = dataMantida;
       document.getElementById("cmp-forma-credito").checked = true;
       ocrStatusBox.classList.add("hidden");

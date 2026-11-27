@@ -1189,6 +1189,7 @@
         empresa_nome: emp.nome,
         tipo_documento: dados.tipo_documento || "Cupom Fiscal",
         numero_documento: String(dados.numero_documento || "").trim(),
+        estabelecimento: String(dados.estabelecimento || "").trim(),
         descricao: String(dados.descricao || "").trim(),
         forma_pagamento: dados.forma_pagamento || "Cartão de Crédito",
         data_compra: dados.data_compra,
@@ -1217,6 +1218,37 @@
       status_lancamento: novoStatus,
       atualizado_em: new Date().toISOString()
     });
+  }
+
+  async function editarCompraAvulsa(id, novosDados) {
+    const store = loadLocalStore();
+    const atual = (store.compras_avulsas || []).find(c => c.id === id);
+    if (!atual) throw new Error("Registro de compra avulsa não encontrado.");
+
+    const emp = store.empresas.find(e => e.id === novosDados.empresa_id) || {
+      id: atual.empresa_id,
+      nome: atual.empresa_nome
+    };
+    const valorEmp = Number(novosDados.valor_empresa);
+    if (isNaN(valorEmp) || valorEmp <= 0) throw new Error("Informe um valor válido.");
+
+    const atualizado = {
+      ...atual,
+      empresa_id: emp.id,
+      empresa_nome: emp.nome,
+      tipo_documento: novosDados.tipo_documento || atual.tipo_documento,
+      numero_documento: String(novosDados.numero_documento || "").trim(),
+      estabelecimento: String(novosDados.estabelecimento || "").trim(),
+      descricao: String(novosDados.descricao || "").trim(),
+      forma_pagamento: novosDados.forma_pagamento || atual.forma_pagamento,
+      data_compra: novosDados.data_compra || atual.data_compra,
+      valor_empresa: Number(valorEmp.toFixed(2)),
+      valor_total_compra: Number(atual.rateio_total_empresas || 1) <= 1
+        ? Number(valorEmp.toFixed(2))
+        : Number(atual.valor_total_compra || valorEmp),
+      atualizado_em: new Date().toISOString()
+    };
+    return await upsertItem("compras_avulsas", atualizado);
   }
 
   window.DB = {
@@ -1249,6 +1281,7 @@
     alterarStatusPagamentoFornecedor,
     atualizarDataPagamentoEmLote,
     criarCompraAvulsaRateada,
+    editarCompraAvulsa,
     alterarStatusCompraAvulsa,
     analisarRetencao30Dias,
     executarExpurgoSeguro

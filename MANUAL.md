@@ -51,6 +51,8 @@ Destinada a compras avulsas (cartão de crédito/débito, cupom fiscal, nota fis
   - **Camada 2 (OCR com Filtro para Papel Térmico):** aplica filtro de alto contraste na imagem e identifica `DOC`, `NSU`, `AUT`, `CV`, `TID`, `COO`, `CCF`, `NF`, `RECIBO`, além de tentar detectar Forma de Pagamento, Valor Total e Data.
   - **Botões rápidos de números detectados:** exibe chips clicáveis com todos os números encontrados para seleção com 1 toque, mais a opção `Ver texto lido pela câmera`.
   - **Privacidade e leveza:** a imagem é processada apenas em memória no aparelho e **descartada imediatamente** (não ocupa espaço no banco de dados).
+- **Estabelecimento / Loja (Campo 4) e Descrição (Campo 5):**
+  - Estabelecimento separado da descrição, com identificação inteligente acima do teclado (baseada em compras anteriores e fornecedores) e extração automática pela câmera no cabeçalho do cupom.
 - **Tipo de Documento:** `Cupom Fiscal`, `Nota Fiscal`, `Comprovante Cartão`, `Recibo` ou `Sem Comprovante`.
 - **Rateio Automático por Empresa:** mesmo botão retrátil **`🏢 Selecionar empresa(s)... ▾`** com divisão igualitária automática quando marcada mais de uma empresa.
 
@@ -80,8 +82,9 @@ O painel ADM possui botão **`Atualizar`** no topo (com retorno visual `✓ Atua
    - **7.2. Recibos de Fornecedores (PDF):** separados por Fornecedor e Empresa, com Chave PIX, Forma de Pagamento e o mesmo controle de **Data do Pagamento editável / em branco** sincronizado com os relatórios.
    - **7.3. Relatório de Fornecedores (`RELATÓRIO DE FORNECEDORES`):** PDF Paisagem (com resumo por Forma de Pagamento) e Excel `.xlsx`, incluindo Chave PIX e **Data de Pagamento**.
    - **7.4. Cadastro de Fornecedores:** Nome, Chave PIX, CNPJ/CPF, Telefone e status Ativo/Inativo.
-   - **7.5. 🧾 Compras Avulsas / Cupons (`RELATÓRIO DE COMPRAS E COMPROVANTES`):**
-     - Relatório separado, organizado por **Empresa**, com cards de total por empresa e indicação de rateio (`Dividido 1/2 — Total cupom: ...`) ou `Integral (100%)`.
+   - **7.5. Compras Avulsas / Cupons (`RELATÓRIO DE COMPRAS E COMPROVANTES`):**
+     - Relatório separado, organizado por **Empresa**, com filtro e coluna própria de **Estabelecimento**, cards de total por empresa e indicação de rateio (`Dividido 1/2 — Total cupom: ...`) ou `Integral (100%)`.
+     - **Edição no ADM:** botão **Editar** em cada lançamento para ajustar Empresa, Data, Tipo, Nº Comprovante, Estabelecimento, Descrição, Forma de Pagamento ou Valor.
      - **Excel por Empresa (`.xlsx`):** gera automaticamente **Resumo por Empresa + Todas as Compras + 1 aba exclusiva para cada Empresa**.
      - **PDF Paisagem:** listagem completa + resumo consolidado por empresa.
 

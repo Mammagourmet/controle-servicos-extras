@@ -250,6 +250,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       store.colaboradores.map(c => `<option value="${c.id}">${c.nome} (${c.cargo_nome})</option>`).join("");
     document.getElementById("edit-lnc-empresa").innerHTML =
       store.empresas.map(e => `<option value="${e.id}">${e.nome}</option>`).join("");
+    const editCmpEmp = document.getElementById("edit-cmp-empresa");
+    if (editCmpEmp) {
+      editCmpEmp.innerHTML = store.empresas.map(e => `<option value="${e.id}">${e.nome}</option>`).join("");
+    }
   }
 
   // ==========================================================================
@@ -2149,6 +2153,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const dtIni = (document.getElementById("cmp-filtro-ini") || {}).value || "";
     const dtFim = (document.getElementById("cmp-filtro-fim") || {}).value || "";
     const empId = (document.getElementById("cmp-filtro-empresa") || {}).value || "";
+    const estabFiltro = String((document.getElementById("cmp-filtro-estab") || {}).value || "").trim().toLowerCase();
     const tipo = (document.getElementById("cmp-filtro-tipo") || {}).value || "TODOS";
     const forma = (document.getElementById("cmp-filtro-forma") || {}).value || "TODAS";
     const sit = (document.getElementById("cmp-filtro-sit") || {}).value || "ATIVO";
@@ -2158,6 +2163,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (dtIni && c.data_compra < dtIni) return false;
         if (dtFim && c.data_compra > dtFim) return false;
         if (empId && c.empresa_id !== empId) return false;
+        if (estabFiltro) {
+          const alvo = `${c.estabelecimento || ""} ${c.descricao || ""}`.toLowerCase();
+          if (!alvo.includes(estabFiltro)) return false;
+        }
         if (tipo !== "TODOS" && c.tipo_documento !== tipo) return false;
         if (forma !== "TODAS" && c.forma_pagamento !== forma) return false;
         if (sit !== "TODOS" && c.status_lancamento !== sit) return false;
@@ -2197,7 +2206,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       `<strong>${ativos.length}</strong> registro(s) ativo(s) distribuídos em <strong>${mapEmp.size}</strong> empresa(s)`;
 
     if (lista.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding:24px; color:#64748b;">Nenhuma compra avulsa ou cupom encontrado para os filtros selecionados.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:24px; color:#64748b;">Nenhuma compra avulsa ou cupom encontrado para os filtros selecionados.</td></tr>`;
       return;
     }
 
@@ -2210,14 +2219,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         <tr style="${cancelado ? "opacity:0.6; background:#fef2f2;" : ""}">
           <td data-label="Data"><strong>${formatDataBR(c.data_compra)}</strong></td>
           <td data-label="Empresa"><strong>${c.empresa_nome}</strong></td>
+          <td data-label="Estabelecimento"><strong>${c.estabelecimento || "-"}</strong></td>
           <td data-label="Tipo Doc.">${c.tipo_documento}</td>
           <td data-label="Nº Comprovante"><code>${c.numero_documento || "-"}</code></td>
-          <td data-label="Descrição">${c.descricao}</td>
+          <td data-label="Descrição">${c.descricao || "-"}</td>
           <td data-label="Forma Pagto">${c.forma_pagamento}</td>
           <td data-label="Rateio">${rateioTxt}</td>
           <td data-label="Valor Empresa"><strong style="color:#047857;">${formatMoeda(c.valor_empresa)}</strong></td>
           <td data-label="Ações">
-            <div style="display:flex; gap:5px; justify-content:flex-end;">
+            <div style="display:flex; gap:5px; justify-content:flex-end; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm btn-outline" data-cmp-action="editar" data-id="${c.id}">Editar</button>
               ${!cancelado
                 ? `<button type="button" class="btn btn-sm btn-danger" data-cmp-action="cancelar" data-id="${c.id}">Cancelar</button>`
                 : `<button type="button" class="btn btn-sm btn-outline" data-cmp-action="reativar" data-id="${c.id}">Reativar</button>`}
@@ -2232,14 +2243,63 @@ document.addEventListener("DOMContentLoaded", async () => {
     const el = document.getElementById(id);
     if (el) el.addEventListener("change", renderComprasAvulsas);
   });
+  const inpCmpFiltroEstab = document.getElementById("cmp-filtro-estab");
+  if (inpCmpFiltroEstab) inpCmpFiltroEstab.addEventListener("input", renderComprasAvulsas);
+
+  const modalEditarCompra = document.getElementById("modal-editar-compra");
+  function abrirModalEditarCompra(c) {
+    if (!modalEditarCompra) return;
+    document.getElementById("edit-cmp-id").value = c.id;
+    document.getElementById("edit-cmp-empresa").value = c.empresa_id;
+    document.getElementById("edit-cmp-data").value = c.data_compra;
+    document.getElementById("edit-cmp-tipo").value = c.tipo_documento;
+    document.getElementById("edit-cmp-numero").value = c.numero_documento || "";
+    document.getElementById("edit-cmp-estab").value = c.estabelecimento || "";
+    document.getElementById("edit-cmp-descricao").value = c.descricao || "";
+    document.getElementById("edit-cmp-forma").value = c.forma_pagamento;
+    document.getElementById("edit-cmp-valor").value = Number(c.valor_empresa || 0).toFixed(2);
+    modalEditarCompra.classList.remove("hidden");
+  }
+
+  const btnFecharEditCompra = document.getElementById("btn-fechar-modal-editar-compra");
+  if (btnFecharEditCompra) {
+    btnFecharEditCompra.addEventListener("click", () => modalEditarCompra.classList.add("hidden"));
+  }
+
+  const formEditarCompra = document.getElementById("form-editar-compra");
+  if (formEditarCompra) {
+    formEditarCompra.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await window.DB.editarCompraAvulsa(document.getElementById("edit-cmp-id").value, {
+        empresa_id: document.getElementById("edit-cmp-empresa").value,
+        data_compra: document.getElementById("edit-cmp-data").value,
+        tipo_documento: document.getElementById("edit-cmp-tipo").value,
+        numero_documento: document.getElementById("edit-cmp-numero").value,
+        estabelecimento: document.getElementById("edit-cmp-estab").value,
+        descricao: document.getElementById("edit-cmp-descricao").value,
+        forma_pagamento: document.getElementById("edit-cmp-forma").value,
+        valor_empresa: parseFloat(document.getElementById("edit-cmp-valor").value)
+      });
+      modalEditarCompra.classList.add("hidden");
+      carregarTudoAdm();
+    });
+  }
 
   const tbodyCmpAvulsas = document.getElementById("tbody-cmp-avulsas");
   if (tbodyCmpAvulsas) {
     tbodyCmpAvulsas.addEventListener("click", async (e) => {
       const btn = e.target.closest("button[data-cmp-action]");
       if (!btn) return;
-      const novoStatus = btn.dataset.cmpAction === "cancelar" ? "CANCELADO" : "ATIVO";
-      await window.DB.alterarStatusCompraAvulsa(btn.dataset.id, novoStatus);
+      const id = btn.dataset.id;
+      const action = btn.dataset.cmpAction;
+      if (action === "editar") {
+        const store = window.DB.loadLocalStore();
+        const item = (store.compras_avulsas || []).find(c => c.id === id);
+        if (item) abrirModalEditarCompra(item);
+        return;
+      }
+      const novoStatus = action === "cancelar" ? "CANCELADO" : "ATIVO";
+      await window.DB.alterarStatusCompraAvulsa(id, novoStatus);
       carregarTudoAdm();
     });
   }
@@ -2256,9 +2316,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const formatRow = (c) => ({
         Data: formatDataBR(c.data_compra),
         Empresa: c.empresa_nome,
+        Estabelecimento: c.estabelecimento || "-",
         "Tipo Documento": c.tipo_documento,
         "Nº Comprovante": c.numero_documento || "-",
-        "Estabelecimento / Descrição": c.descricao,
+        "Descrição": c.descricao || "-",
         "Forma Pagamento": c.forma_pagamento,
         Rateio: Number(c.rateio_total_empresas || 1) > 1 ? `${c.rateio_indice}/${c.rateio_total_empresas}` : "Integral",
         "Valor Total Cupom (R$)": Number(c.valor_total_compra || 0),
@@ -2333,9 +2394,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         head: [[
           "Data",
           "Empresa",
-          "Tipo Documento",
+          "Estabelecimento",
+          "Tipo Doc.",
           "Nº Comprovante",
-          "Estabelecimento / Descrição",
+          "Descrição",
           "Forma Pagto",
           "Rateio",
           "Total Cupom",
@@ -2344,26 +2406,27 @@ document.addEventListener("DOMContentLoaded", async () => {
         body: lista.map(c => [
           formatDataBR(c.data_compra),
           c.empresa_nome,
+          c.estabelecimento || "-",
           c.tipo_documento,
           c.numero_documento || "-",
-          c.descricao,
+          c.descricao || "-",
           c.forma_pagamento,
           Number(c.rateio_total_empresas || 1) > 1 ? `${c.rateio_indice}/${c.rateio_total_empresas}` : "Integral",
           formatMoeda(c.valor_total_compra),
           formatMoeda(c.valor_empresa)
         ]),
         foot: [[
-          { content: `TOTAL GERAL DE COMPRAS AVULSAS (${lista.length} lançamentos):`, colSpan: 8, styles: { halign: "right", fontStyle: "bold" } },
+          { content: `TOTAL GERAL DE COMPRAS AVULSAS (${lista.length} lançamentos):`, colSpan: 9, styles: { halign: "right", fontStyle: "bold" } },
           { content: formatMoeda(totalGeral), styles: { halign: "right", fontStyle: "bold" } }
         ]],
         theme: "grid",
-        styles: { fontSize: 8.2, cellPadding: 2.2, textColor: [15, 23, 42] },
+        styles: { fontSize: 8, cellPadding: 2.1, textColor: [15, 23, 42] },
         headStyles: { fillColor: [4, 120, 87], textColor: [255, 255, 255], fontStyle: "bold" },
-        footStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 9.2, fontStyle: "bold" },
+        footStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontSize: 9, fontStyle: "bold" },
         columnStyles: {
-          0: { cellWidth: 22 },
-          7: { halign: "right", cellWidth: 25 },
-          8: { halign: "right", cellWidth: 26, fontStyle: "bold" }
+          0: { cellWidth: 20 },
+          8: { halign: "right", cellWidth: 23 },
+          9: { halign: "right", cellWidth: 24, fontStyle: "bold" }
         }
       });
 

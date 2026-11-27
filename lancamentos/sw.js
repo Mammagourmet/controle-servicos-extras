@@ -1,4 +1,4 @@
-const CACHE_NAME = "se-lancamentos-v6";
+const CACHE_NAME = "se-lancamentos-v7";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
