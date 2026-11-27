@@ -85,13 +85,13 @@
         </h3>
         ${isWhatsApp ? `
           <div style="text-align: left; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 10px; padding: 12px; margin-bottom: 12px; font-size: 0.84rem; color: #92400e;">
-            <strong>⚠️ Você abriu pelo navegador interno do WhatsApp:</strong><br/>
+            <strong>Você abriu pelo navegador interno do WhatsApp:</strong><br/>
             Toque nos <strong>3 pontinhos</strong> no canto superior direito e escolha <strong>"Abrir no Chrome"</strong> (Android) ou <strong>"Abrir no Safari"</strong> (iPhone) para salvar na tela inicial.
           </div>
         ` : ""}
         <div style="text-align: left; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 10px;">
           <div style="font-weight: 800; font-size: 0.85rem; color: #1e40af; margin-bottom: 4px;">
-            📱 No Android (Chrome):
+            No Android (Chrome):
           </div>
           <ol style="font-size: 0.82rem; color: #334155; padding-left: 18px; margin: 0; line-height: 1.45;">
             <li>Toque nos <strong>3 pontinhos (⋮)</strong> na barra superior do Chrome.</li>
@@ -101,7 +101,7 @@
 
         <div style="text-align: left; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
           <div style="font-weight: 800; font-size: 0.85rem; color: #0f172a; margin-bottom: 4px;">
-            🍎 No iPhone (Safari):
+            No iPhone (Safari):
           </div>
           <ol style="font-size: 0.82rem; color: #334155; padding-left: 18px; margin: 0; line-height: 1.45;">
             <li>Toque no botão <strong>Compartilhar</strong> na barra inferior do Safari.</li>

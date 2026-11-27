@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content" />
   <title>SE - Lançamento de Serviços Extras</title>
   <meta name="theme-color" content="#1e40af" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-se-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-se-180.png" />
-  <link rel="stylesheet" href="../css/styles.css?v=1.2.2" />
+  <link rel="stylesheet" href="../css/styles.css?v=1.2.3" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -41,7 +41,7 @@
         <button type="submit" class="btn-salvar-unico" style="background: #1e40af;">ENTRAR</button>
         <div style="text-align: center; margin-top: 12px;">
           <button type="button" class="btn btn-outline btn-sm btn-instalar-app hidden" style="width: 100%; justify-content: center;">
-            📲 Salvar Aplicativo na Tela Inicial do Celular
+            Salvar Aplicativo na Tela Inicial do Celular
           </button>
         </div>
       </form>
@@ -59,8 +59,8 @@
 
       <!-- Seletor de Modo: aparece APENAS para usuários autorizados a lançar Fornecedores/Produtos -->
       <div id="mobile-mode-switcher" class="mode-switcher hidden">
-        <button type="button" id="btn-mode-se" class="mode-switch-btn active-se">👷 Serviço Extra</button>
-        <button type="button" id="btn-mode-forn" class="mode-switch-btn">📦 Fornecedor / Produto</button>
+        <button type="button" id="btn-mode-se" class="mode-switch-btn active-se">Serviço Extra</button>
+        <button type="button" id="btn-mode-forn" class="mode-switch-btn">Fornecedor / Produto</button>
       </div>
 
       <div id="feedback-lancamento" class="toast-feedback hidden" style="margin-bottom: 14px;"></div>
@@ -179,8 +179,8 @@
       <div id="fornecedor-wrapper" class="hidden">
         <!-- Sub-seletor dentro de Fornecedores -->
         <div class="forn-sub-switcher">
-          <button type="button" id="btn-sub-forn-fixo" class="forn-sub-btn active">📋 Fornecedor (PIX/Recibo)</button>
-          <button type="button" id="btn-sub-compra-avulsa" class="forn-sub-btn">📷 Compra / Cupom (Câmera)</button>
+          <button type="button" id="btn-sub-forn-fixo" class="forn-sub-btn active">Fornecedor (PIX / Recibo)</button>
+          <button type="button" id="btn-sub-compra-avulsa" class="forn-sub-btn">Compra / Cupom (Câmera)</button>
         </div>
 
       <!-- FORMULÁRIO 2A: FORNECEDOR FIXO (RECIBO / PIX) -->
@@ -242,14 +242,14 @@
           </label>
           <div class="multi-emp-picker" id="picker-forn-empresas">
             <button type="button" id="btn-abrir-forn-empresas" class="btn-multi-emp-trigger">
-              <span class="trigger-text">🏢 Selecionar empresa(s)...</span>
+              <span class="trigger-text">Selecionar empresa(s)...</span>
               <span class="chevron">▾</span>
             </button>
             <div id="panel-forn-empresas" class="multi-emp-panel hidden">
-              <input type="text" id="busca-panel-forn-emp" class="form-control" placeholder="🔍 Filtrar empresa..." style="padding: 9px 12px; font-size: 14px;" />
+              <input type="text" id="busca-panel-forn-emp" class="form-control" placeholder="Filtrar empresa..." style="padding: 9px 12px; font-size: 14px;" />
               <div id="lista-forn-empresas" class="rateio-empresas-grid"></div>
               <button type="button" id="btn-confirmar-forn-empresas" class="btn btn-success btn-sm" style="width:100%;">
-                ✓ Confirmar Seleção
+                Confirmar Seleção
               </button>
             </div>
             <div id="chips-forn-empresas" class="multi-emp-chips hidden"></div>
@@ -306,11 +306,11 @@
           <div class="status-pag-grid">
             <div class="turno-option">
               <input type="radio" name="forn-status-pag" id="forn-pag-pago" value="PAGO" required />
-              <label for="forn-pag-pago">✅ Já foi pago</label>
+              <label for="forn-pag-pago">Já foi pago</label>
             </div>
             <div class="turno-option">
               <input type="radio" name="forn-status-pag" id="forn-pag-pendente" value="PENDENTE" checked />
-              <label for="forn-pag-pendente">⏳ Pendente</label>
+              <label for="forn-pag-pendente">Pendente</label>
             </div>
           </div>
         </div>
@@ -333,7 +333,7 @@
         <!-- Leitura pela Câmera (QR Code NFC-e + OCR) — descarta a imagem após ler -->
         <div class="form-group">
           <label for="input-camera-cupom" class="btn-camera-scan">
-            📷 Ler Cupom / Comprovante com a Câmera
+            Ler Cupom / Comprovante com a Câmera
           </label>
           <input type="file" id="input-camera-cupom" accept="image/*" capture="environment" class="hidden" />
           <div id="ocr-status-box" class="ocr-status-box hidden"></div>
@@ -369,14 +369,14 @@
           </label>
           <div class="multi-emp-picker" id="picker-cmp-empresas">
             <button type="button" id="btn-abrir-cmp-empresas" class="btn-multi-emp-trigger">
-              <span class="trigger-text">🏢 Selecionar empresa(s)...</span>
+              <span class="trigger-text">Selecionar empresa(s)...</span>
               <span class="chevron">▾</span>
             </button>
             <div id="panel-cmp-empresas" class="multi-emp-panel hidden">
-              <input type="text" id="busca-panel-cmp-emp" class="form-control" placeholder="🔍 Filtrar empresa..." style="padding: 9px 12px; font-size: 14px;" />
+              <input type="text" id="busca-panel-cmp-emp" class="form-control" placeholder="Filtrar empresa..." style="padding: 9px 12px; font-size: 14px;" />
               <div id="lista-cmp-empresas" class="rateio-empresas-grid"></div>
               <button type="button" id="btn-confirmar-cmp-empresas" class="btn btn-success btn-sm" style="width:100%;">
-                ✓ Confirmar Seleção
+                Confirmar Seleção
               </button>
             </div>
             <div id="chips-cmp-empresas" class="multi-emp-chips hidden"></div>
@@ -440,10 +440,13 @@
     </section>
   </main>
 
-  <script src="../js/config.js?v=1.2.2"></script>
-  <script src="../js/db.js?v=1.2.2"></script>
-  <script src="../js/lancamentos.js?v=1.2.2"></script>
-  <script src="../js/pwa.js?v=1.2.2"></script>
+  <!-- Painel fixo acima do teclado do celular para mostrar identificação e sugestões -->
+  <div id="keyboard-match-dock" class="keyboard-dock hidden"></div>
+
+  <script src="../js/config.js?v=1.2.3"></script>
+  <script src="../js/db.js?v=1.2.3"></script>
+  <script src="../js/lancamentos.js?v=1.2.3"></script>
+  <script src="../js/pwa.js?v=1.2.3"></script>
   <script>
     window.initPwaModule({
       appKey: "se_extras",

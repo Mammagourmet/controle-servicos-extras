@@ -111,17 +111,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     const textoOriginal = "Atualizar";
     try {
       btnSyncNow.disabled = true;
-      btnSyncNow.textContent = "⏳ Atualizando...";
+      btnSyncNow.textContent = "Atualizando...";
       if (window.DB.isCloud() || (window.DB.isSandbox && window.DB.isSandbox())) {
         await window.DB.pullAllFromCloud();
       }
       carregarTudoAdm();
       const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-      btnSyncNow.textContent = `✓ Atualizado (${hora})`;
+      btnSyncNow.textContent = `Atualizado (${hora})`;
       btnSyncNow.style.background = "#15803d";
       btnSyncNow.style.borderColor = "#15803d";
     } catch (err) {
-      btnSyncNow.textContent = "⚠️ Erro ao atualizar";
+      btnSyncNow.textContent = "Erro ao atualizar";
       btnSyncNow.style.background = "#b91c1c";
     } finally {
       btnSyncNow.disabled = false;

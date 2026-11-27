@@ -112,12 +112,75 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // ==========================================================================
-  // COMPONENTE DE IDENTIFICAÇÃO INTELIGENTE NO CELULAR
-  // - Não abre lista nem seleciona ao tocar/rolar ou fechar o teclado
-  // - Identifica automaticamente quando apenas 1 cadastro corresponde às letras
-  // - Mostra sugestões em bloco logo abaixo (usa click real, nunca mousedown)
+  // PAINEL FIXO ACIMA DO TECLADO DO CELULAR + IDENTIFICAÇÃO INTELIGENTE
   // ==========================================================================
-  function createSearchCombobox({ inputEl, hiddenEl, dropdownEl, matchEl, clearBtnEl, getItems, onSelect, emptyText, minChars = 2 }) {
+  const keyboardDock = document.getElementById("keyboard-match-dock");
+  let activeComboController = null;
+
+  function syncDockToKeyboard() {
+    if (!keyboardDock || keyboardDock.classList.contains("hidden")) return;
+    if (window.visualViewport) {
+      const vv = window.visualViewport;
+      const offsetBottom = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+      keyboardDock.style.bottom = `${offsetBottom}px`;
+    } else {
+      keyboardDock.style.bottom = "0px";
+    }
+  }
+
+  function hideKeyboardDock() {
+    if (!keyboardDock) return;
+    keyboardDock.classList.add("hidden");
+    keyboardDock.innerHTML = "";
+    keyboardDock.style.bottom = "0px";
+    document.body.classList.remove("dock-open");
+    activeComboController = null;
+  }
+
+  function showKeyboardDock(html, isFornTheme, controller) {
+    if (!keyboardDock) return;
+    activeComboController = controller;
+    keyboardDock.classList.toggle("forn-dock", Boolean(isFornTheme));
+    keyboardDock.innerHTML = `<div class="keyboard-dock-inner">${html}</div>`;
+    keyboardDock.classList.remove("hidden");
+    document.body.classList.add("dock-open");
+    syncDockToKeyboard();
+  }
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", syncDockToKeyboard);
+    window.visualViewport.addEventListener("scroll", syncDockToKeyboard);
+  }
+  window.addEventListener("resize", syncDockToKeyboard);
+
+  if (keyboardDock) {
+    keyboardDock.addEventListener("click", (e) => {
+      if (!activeComboController) return;
+      if (e.target.closest("button[data-dock-close]")) {
+        activeComboController.closeAndBlur();
+        return;
+      }
+      if (e.target.closest("[data-dock-confirm-auto]")) {
+        activeComboController.confirmAutoMatch();
+        return;
+      }
+      const opt = e.target.closest("button[data-dock-id]");
+      if (opt) {
+        activeComboController.selectById(opt.dataset.dockId, true);
+      }
+    });
+  }
+
+  document.addEventListener("focusin", (e) => {
+    if (!activeComboController) return;
+    if (keyboardDock && keyboardDock.contains(e.target)) return;
+    if (e.target === activeComboController.inputEl) return;
+    if (e.target.matches("input, select, textarea")) {
+      hideKeyboardDock();
+    }
+  });
+
+  function createSearchCombobox({ inputEl, hiddenEl, dropdownEl, matchEl, clearBtnEl, getItems, onSelect, emptyText, minChars = 2, isFornTheme = false }) {
     let lastAutoItem = null;
 
     function filtrarOrdenado(termo) {
@@ -143,19 +206,38 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
 
+    const controller = {
+      inputEl,
+      confirmAutoMatch: () => {
+        if (lastAutoItem) selectById(lastAutoItem.id, true);
+      },
+      closeAndBlur: () => {
+        hideKeyboardDock();
+        inputEl.blur();
+      },
+      selectById: (id, closeKeyboard = true) => selectById(id, closeKeyboard)
+    };
+
     function showAutoMatch(item) {
       lastAutoItem = item;
       hiddenEl.value = item.id;
       inputEl.classList.add("selected");
       dropdownEl.classList.add("hidden");
       if (matchEl) {
-        matchEl.innerHTML = `
-          <span>✓ Identificado: <strong>${item.displayText || item.label}</strong></span>
-          <button type="button" data-confirm-match="1">Confirmar</button>
-        `;
-        matchEl.classList.remove("hidden");
+        matchEl.classList.add("hidden");
+        matchEl.innerHTML = "";
       }
       if (onSelect) onSelect(item);
+
+      // Exibe imediatamente acima do teclado do celular
+      showKeyboardDock(`
+        <div class="search-auto-match" data-dock-confirm-auto="1" style="cursor:pointer;">
+          <span>Identificado: <strong>${item.displayText || item.label}</strong></span>
+          <div style="display:flex; gap:6px; flex-shrink:0;">
+            <button type="button" data-dock-confirm-auto="1">Confirmar</button>
+          </div>
+        </div>
+      `, isFornTheme, controller);
     }
 
     function renderSuggestions(termo) {
@@ -163,6 +245,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (q.length < minChars) {
         dropdownEl.classList.add("hidden");
         hideMatch();
+        hideKeyboardDock();
         return;
       }
 
@@ -174,29 +257,28 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       hideMatch();
       if (filtrados.length === 0) {
-        dropdownEl.innerHTML = `
+        showKeyboardDock(`
           <div class="search-dropdown-header">
             <span>Nenhum resultado</span>
-            <button type="button" class="search-close-mini" data-close-list="1">Fechar</button>
+            <button type="button" class="search-close-mini" data-dock-close="1">Fechar</button>
           </div>
           <div class="search-empty">${emptyText || "Nenhum resultado encontrado."}</div>
-        `;
+        `, isFornTheme, controller);
       } else {
         const top = filtrados.slice(0, 5);
-        dropdownEl.innerHTML = `
+        showKeyboardDock(`
           <div class="search-dropdown-header">
-            <span>${filtrados.length} encontrado(s) — toque para escolher:</span>
-            <button type="button" class="search-close-mini" data-close-list="1">Fechar</button>
+            <span>${filtrados.length} encontrado(s) — toque para selecionar:</span>
+            <button type="button" class="search-close-mini" data-dock-close="1">Fechar</button>
           </div>
           ${top.map(it => `
-            <button type="button" class="search-option" data-id="${it.id}">
+            <button type="button" class="search-option" data-dock-id="${it.id}">
               <span class="search-option-title">${it.label}</span>
               ${it.sub ? `<span class="search-option-sub">${it.sub}</span>` : ""}
             </button>
           `).join("")}
-        `;
+        `, isFornTheme, controller);
       }
-      dropdownEl.classList.remove("hidden");
     }
 
     function selectById(id, closeKeyboard = true) {
@@ -208,6 +290,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       clearBtnEl.classList.remove("hidden");
       dropdownEl.classList.add("hidden");
       hideMatch();
+      hideKeyboardDock();
       if (closeKeyboard) inputEl.blur();
       if (onSelect) onSelect(item);
     }
@@ -219,6 +302,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       clearBtnEl.classList.add("hidden");
       dropdownEl.classList.add("hidden");
       hideMatch();
+      hideKeyboardDock();
       if (onSelect) onSelect(null);
       if (focusInput) inputEl.focus();
     }
@@ -237,24 +321,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         selectById(lastAutoItem.id, true);
       }
     });
-
-    // Usa click real (nunca mousedown) para não selecionar por engano ao rolar ou fechar o teclado
-    dropdownEl.addEventListener("click", (e) => {
-      const btnClose = e.target.closest("button[data-close-list]");
-      if (btnClose) {
-        dropdownEl.classList.add("hidden");
-        inputEl.blur();
-        return;
-      }
-      const opt = e.target.closest(".search-option");
-      if (opt) selectById(opt.dataset.id, true);
-    });
-
-    if (matchEl) {
-      matchEl.addEventListener("click", () => {
-        if (lastAutoItem) selectById(lastAutoItem.id, true);
-      });
-    }
 
     clearBtnEl.addEventListener("click", () => clearSelection(true));
 
@@ -317,6 +383,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     dropdownEl: listaForn,
     matchEl: matchForn,
     clearBtnEl: btnLimparForn,
+    isFornTheme: true,
     emptyText: "Fornecedor não encontrado. Use '+ Novo Fornecedor' acima.",
     getItems: () => {
       const store = window.DB.loadLocalStore();
@@ -436,7 +503,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const triggerText = btnEl.querySelector(".trigger-text");
 
       if (selecionadas.length === 0) {
-        triggerText.textContent = "🏢 Selecionar empresa(s)...";
+        triggerText.textContent = "Selecionar empresa(s)...";
         btnEl.classList.remove("has-value");
         chipsEl.classList.add("hidden");
         chipsEl.innerHTML = "";
@@ -446,9 +513,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       btnEl.classList.add("has-value");
       if (selecionadas.length === 1) {
-        triggerText.textContent = `🏢 ${selecionadas[0].nome}`;
+        triggerText.textContent = `${selecionadas[0].nome}`;
       } else {
-        triggerText.textContent = `🏢 ${selecionadas.length} empresas selecionadas (Rateio)`;
+        triggerText.textContent = `${selecionadas.length} empresas selecionadas (Rateio)`;
       }
 
       chipsEl.innerHTML = selecionadas.map(emp => `
@@ -765,7 +832,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   async function processarFotoComprovante(file) {
     if (!file) return;
     ocrStatusBox.className = "ocr-status-box";
-    ocrStatusBox.textContent = "⏳ Melhorando contraste da foto e lendo comprovante (QR Code + OCR)...";
+    ocrStatusBox.textContent = "Melhorando contraste da foto e lendo comprovante (QR Code + OCR)...";
     ocrStatusBox.classList.remove("hidden");
     if (ocrCandidatesBox) ocrCandidatesBox.classList.add("hidden");
 
@@ -811,8 +878,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       if (window.Tesseract && typeof window.Tesseract.recognize === "function") {
         const canvasContrastado = preprocessarCanvasParaPapelTermico(canvas);
         ocrStatusBox.textContent = qrDados
-          ? "⏳ QR Fiscal identificado! Lendo valor e data no cupom..."
-          : "⏳ Lendo número do comprovante, data e valor na foto...";
+          ? "QR Fiscal identificado. Lendo valor e data no cupom..."
+          : "Lendo número do comprovante, data e valor na foto...";
 
         const result = await window.Tesseract.recognize(canvasContrastado, "por");
         textoLido = result && result.data ? result.data.text : "";
@@ -848,15 +915,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
       if (achados.length > 0) {
         ocrStatusBox.className = "ocr-status-box ok";
-        ocrStatusBox.textContent = `✅ Leitura concluída (${achados.join(" • ")}). Confira os campos abaixo (foto descartada).`;
+        ocrStatusBox.textContent = `Leitura concluída (${achados.join(" • ")}). Confira os campos abaixo (foto descartada).`;
       } else {
         ocrStatusBox.className = "ocr-status-box warn";
-        ocrStatusBox.textContent = "⚠️ Leitura parcial — tente fotografar bem de perto e com boa luz, ou toque nos números abaixo / digite manualmente.";
+        ocrStatusBox.textContent = "Leitura parcial — tente fotografar bem de perto e com boa luz, ou toque nos números abaixo / digite manualmente.";
       }
     } catch (err) {
       console.error("Erro na leitura do comprovante:", err);
       ocrStatusBox.className = "ocr-status-box warn";
-      ocrStatusBox.textContent = "⚠️ Erro ao ler a foto. Você pode digitar os dados manualmente abaixo.";
+      ocrStatusBox.textContent = "Erro ao ler a foto. Você pode digitar os dados manualmente abaixo.";
     } finally {
       URL.revokeObjectURL(imgUrl);
       inputCameraCupom.value = "";

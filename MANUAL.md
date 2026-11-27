@@ -18,12 +18,12 @@ Ele é dividido em **dois módulos independentes** que compartilham o mesmo banc
 
 ### 2.1. Serviços Extras (Colaboradores)
 - **Acesso:** usuários com perfil `LANCADOR` ou `ADM`.
-- **Campo 1 — Colaborador (Identificação Inteligente):**
+- **Campo 1 — Colaborador (Identificação Inteligente Acima do Teclado):**
   - Ao digitar **2 ou mais letras**, busca automaticamente dando prioridade aos nomes que começam com o que foi digitado.
-  - Se apenas **1 colaborador** corresponder, o sistema **já identifica automaticamente** (`✓ Identificado: Nome (Cargo)` e preenche o cargo/valor), sem lista flutuante cobrindo a tela. Se houver mais de 1 parecido, mostra até 5 botões grandes em bloco logo abaixo (com botão `Fechar`), evitando seleção acidental ao fechar o teclado ou rolar a tela.
+  - Se apenas **1 colaborador** corresponder, o sistema **já identifica automaticamente** (`Identificado: Nome (Cargo)` + botão `Confirmar`) em uma barra fixa **logo acima do teclado do celular**, preenchendo cargo e valor na hora. Se houver mais de 1 parecido, exibe até 5 opções nesse mesmo painel acima do teclado (com botão `Fechar`).
   - Botão `×` limpa a seleção rapidamente e `+ Novo Colaborador` permite cadastrar Nome, CPF/RG e Cargo na hora.
 - **Campo 2 — Empresa (Mesmo Padrão do Campo 1):**
-  - Identificação inteligente ao digitar 2 ou mais letras (sem ícone de lupa), com identificação automática quando houver apenas 1 empresa correspondente ou botões de sugestão em bloco logo abaixo.
+  - Identificação inteligente ao digitar 2 ou mais letras, exibindo a confirmação ou as sugestões diretamente na barra acima do teclado do celular.
 - **Campos 3 a 6:**
   - Data do trabalho (padrão: data atual), Turno (`Manhã`, `Tarde` ou `Noite`), Motivo da solicitação e Valor do serviço (preenchido automaticamente cruzando **Empresa + Cargo** na Tabela de Valores, permitindo ajuste manual com registro no histórico).
 
