@@ -11,8 +11,10 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-se-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-se-180.png" />
-  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="../css/styles.css?v=1.2.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
   <main class="mobile-shell">
@@ -45,29 +47,42 @@
       </form>
     </section>
 
-    <!-- TELA EXCLUSIVA DE LANÇAMENTOS (6 CAMPOS + CADASTRO RÁPIDO DE COLABORADOR + BOTÃO SALVAR LANÇAMENTO) -->
+    <!-- TELA DE LANÇAMENTOS -->
     <section id="lancamento-view" class="hidden">
-      <header class="mobile-header">
+      <header id="mobile-header-bar" class="mobile-header">
         <div>
-          <h1>Novo Serviço Extra</h1>
+          <h1 id="mobile-header-title">Novo Serviço Extra</h1>
           <div style="font-size: 0.78rem; opacity: 0.92;">Solicitante logado: <strong id="usuario-logado-nome">-</strong></div>
         </div>
         <button type="button" id="btn-sair" class="btn-logout-mini" title="Trocar usuário">Sair</button>
       </header>
 
+      <!-- Seletor de Modo: aparece APENAS para usuários autorizados a lançar Fornecedores/Produtos -->
+      <div id="mobile-mode-switcher" class="mode-switcher hidden">
+        <button type="button" id="btn-mode-se" class="mode-switch-btn active-se">👷 Serviço Extra</button>
+        <button type="button" id="btn-mode-forn" class="mode-switch-btn">📦 Fornecedor / Produto</button>
+      </div>
+
       <div id="feedback-lancamento" class="toast-feedback hidden" style="margin-bottom: 14px;"></div>
 
-      <form id="form-lancamento" class="mobile-card">
-        <!-- 1. Nome do colaborador (+ opção de cadastrar novo colaborador com documento) -->
+      <!-- FORMULÁRIO 1: SERVIÇOS EXTRAS (COLABORADORES) -->
+      <form id="form-lancamento" class="mobile-card" autocomplete="off">
+        <!-- 1. Nome do colaborador (Pesquisa com Lupa + Cadastro Rápido) -->
         <div class="form-group">
           <div class="form-label-row">
-            <label class="form-label" for="campo-colaborador">
+            <label class="form-label" for="busca-colaborador">
               <span class="step-num">1</span>Nome do colaborador
             </label>
             <button type="button" id="btn-abrir-novo-colab" class="btn-inline-add">+ Novo Colaborador</button>
           </div>
 
-          <select id="campo-colaborador" class="form-control" required></select>
+          <div class="search-combobox">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="text" id="busca-colaborador" class="form-control search-input" placeholder="Digite as primeiras letras do colaborador..." autocomplete="off" />
+            <button type="button" id="btn-limpar-colaborador" class="search-clear-btn hidden" title="Limpar colaborador">&times;</button>
+            <input type="hidden" id="campo-colaborador" />
+            <div id="lista-colaborador" class="search-dropdown hidden"></div>
+          </div>
           <span id="info-cargo-colaborador" class="helper-badge auto hidden"></span>
 
           <!-- Mini-painel para cadastrar novo colaborador direto pelo celular -->
@@ -95,12 +110,18 @@
           </div>
         </div>
 
-        <!-- 2. Empresa onde trabalhou -->
+        <!-- 2. Empresa onde trabalhou (Pesquisa com Lupa) -->
         <div class="form-group">
-          <label class="form-label" for="campo-empresa">
+          <label class="form-label" for="busca-empresa">
             <span class="step-num">2</span>Empresa onde trabalhou
           </label>
-          <select id="campo-empresa" class="form-control" required></select>
+          <div class="search-combobox">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="text" id="busca-empresa" class="form-control search-input" placeholder="Digite as primeiras letras da empresa..." autocomplete="off" />
+            <button type="button" id="btn-limpar-empresa" class="search-clear-btn hidden" title="Limpar empresa">&times;</button>
+            <input type="hidden" id="campo-empresa" />
+            <div id="lista-empresa" class="search-dropdown hidden"></div>
+          </div>
         </div>
 
         <!-- 3. Data do trabalho -->
@@ -140,7 +161,7 @@
           <input type="text" id="campo-motivo" class="form-control" placeholder="Ex: Cobertura de folga, evento extra..." required />
         </div>
 
-        <!-- 6. Valor do serviço (automático pela tabela Empresa + Cargo, mas editável) -->
+        <!-- 6. Valor do serviço -->
         <div class="form-group">
           <label class="form-label" for="campo-valor">
             <span class="step-num">6</span>Valor do serviço (R$)
@@ -149,21 +170,283 @@
           <span id="info-valor-badge" class="helper-badge">Selecione o colaborador e a empresa para preencher automaticamente.</span>
         </div>
 
-        <!-- Botão único principal: SALVAR LANÇAMENTO -->
         <button type="submit" id="btn-salvar-lancamento" class="btn-salvar-unico">
           SALVAR LANÇAMENTO
         </button>
       </form>
+
+      <!-- ÁREA 2: FORNECEDORES / COMPRAS AVULSAS (VISÍVEL APENAS PARA AUTORIZADOS) -->
+      <div id="fornecedor-wrapper" class="hidden">
+        <!-- Sub-seletor dentro de Fornecedores -->
+        <div class="forn-sub-switcher">
+          <button type="button" id="btn-sub-forn-fixo" class="forn-sub-btn active">📋 Fornecedor (PIX/Recibo)</button>
+          <button type="button" id="btn-sub-compra-avulsa" class="forn-sub-btn">📷 Compra / Cupom (Câmera)</button>
+        </div>
+
+      <!-- FORMULÁRIO 2A: FORNECEDOR FIXO (RECIBO / PIX) -->
+      <form id="form-fornecedor" class="mobile-card" autocomplete="off">
+        <!-- 1. Fornecedor (Pesquisa com Lupa + Cadastro Rápido) -->
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label" for="busca-fornecedor">
+              <span class="step-num" style="background:#dcfce7; color:#047857;">1</span>Fornecedor
+            </label>
+            <button type="button" id="btn-abrir-novo-forn" class="btn-inline-add" style="background:#dcfce7; color:#047857; border-color:#86efac;">+ Novo Fornecedor</button>
+          </div>
+
+          <div class="search-combobox">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="text" id="busca-fornecedor" class="form-control search-input" placeholder="Digite as primeiras letras do fornecedor..." autocomplete="off" />
+            <button type="button" id="btn-limpar-fornecedor" class="search-clear-btn hidden" title="Limpar fornecedor">&times;</button>
+            <input type="hidden" id="campo-fornecedor" />
+            <div id="lista-fornecedor" class="search-dropdown hidden"></div>
+          </div>
+
+          <!-- Mini-painel para cadastrar novo fornecedor direto pelo celular -->
+          <div id="box-novo-fornecedor" class="quick-add-box hidden" style="border-color:#6ee7b7;">
+            <div style="font-size: 0.82rem; font-weight: 800; color: #047857; margin-bottom: 8px;">
+              Cadastrar Novo Fornecedor
+            </div>
+            <div style="margin-bottom: 8px;">
+              <input type="text" id="novo-forn-nome" class="form-control" placeholder="Nome do fornecedor" style="padding: 10px 12px;" />
+            </div>
+            <div style="margin-bottom: 8px;">
+              <input type="text" id="novo-forn-pix" class="form-control" placeholder="Chave PIX (CPF, CNPJ, e-mail, celular ou aleatória)" style="padding: 10px 12px;" />
+            </div>
+            <div style="margin-bottom: 10px;">
+              <input type="text" id="novo-forn-doc" class="form-control" placeholder="CNPJ / CPF (opcional)" style="padding: 10px 12px;" />
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="btn-confirmar-novo-forn" class="btn btn-success btn-sm" style="flex: 1;">
+                Confirmar Fornecedor
+              </button>
+              <button type="button" id="btn-cancelar-novo-forn" class="btn btn-outline btn-sm">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Chave PIX -->
+        <div class="form-group">
+          <label class="form-label" for="campo-forn-pix">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">2</span>Chave PIX do Fornecedor
+          </label>
+          <input type="text" id="campo-forn-pix" class="form-control" placeholder="Preenchida automaticamente ou digite aqui" />
+        </div>
+
+        <!-- 3. Empresa(s) — Botão Único Retrátil com Rateio Igualitário Automático -->
+        <div class="form-group">
+          <label class="form-label">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">3</span>Empresa(s) da compra (se marcar mais de 1, divide igualmente)
+          </label>
+          <div class="multi-emp-picker" id="picker-forn-empresas">
+            <button type="button" id="btn-abrir-forn-empresas" class="btn-multi-emp-trigger">
+              <span class="trigger-text">🏢 Selecionar empresa(s)...</span>
+              <span class="chevron">▾</span>
+            </button>
+            <div id="panel-forn-empresas" class="multi-emp-panel hidden">
+              <input type="text" id="busca-panel-forn-emp" class="form-control" placeholder="🔍 Filtrar empresa..." style="padding: 9px 12px; font-size: 14px;" />
+              <div id="lista-forn-empresas" class="rateio-empresas-grid"></div>
+              <button type="button" id="btn-confirmar-forn-empresas" class="btn btn-success btn-sm" style="width:100%;">
+                ✓ Confirmar Seleção
+              </button>
+            </div>
+            <div id="chips-forn-empresas" class="multi-emp-chips hidden"></div>
+          </div>
+          <div id="box-forn-rateio-preview" class="rateio-preview-box hidden"></div>
+        </div>
+
+        <!-- 4. Data da Compra -->
+        <div class="form-group">
+          <label class="form-label" for="campo-forn-data">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">4</span>Data da compra / entrega
+          </label>
+          <input type="date" id="campo-forn-data" class="form-control" required />
+        </div>
+
+        <!-- 5. Descrição dos Produtos -->
+        <div class="form-group">
+          <label class="form-label" for="campo-forn-descricao">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">5</span>Produtos / Descrição
+          </label>
+          <input type="text" id="campo-forn-descricao" class="form-control" placeholder="Ex: Carnes, verduras, embalagens, bebidas..." required />
+        </div>
+
+        <!-- 6. Forma de Pagamento -->
+        <div class="form-group">
+          <label class="form-label">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">6</span>Forma de pagamento
+          </label>
+          <div class="forma-grid">
+            <div class="turno-option">
+              <input type="radio" name="forn-forma" id="forma-pix" value="PIX" required />
+              <label for="forma-pix">PIX</label>
+            </div>
+            <div class="turno-option">
+              <input type="radio" name="forn-forma" id="forma-credito" value="Cartão de Crédito" />
+              <label for="forma-credito">Crédito</label>
+            </div>
+            <div class="turno-option">
+              <input type="radio" name="forn-forma" id="forma-debito" value="Cartão de Débito" />
+              <label for="forma-debito">Débito</label>
+            </div>
+            <div class="turno-option">
+              <input type="radio" name="forn-forma" id="forma-dinheiro" value="Dinheiro" />
+              <label for="forma-dinheiro">Dinheiro</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Situação do Pagamento -->
+        <div class="form-group">
+          <label class="form-label">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">7</span>Situação do pagamento
+          </label>
+          <div class="status-pag-grid">
+            <div class="turno-option">
+              <input type="radio" name="forn-status-pag" id="forn-pag-pago" value="PAGO" required />
+              <label for="forn-pag-pago">✅ Já foi pago</label>
+            </div>
+            <div class="turno-option">
+              <input type="radio" name="forn-status-pag" id="forn-pag-pendente" value="PENDENTE" checked />
+              <label for="forn-pag-pendente">⏳ Pendente</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. Valor Total -->
+        <div class="form-group">
+          <label class="form-label" for="campo-forn-valor">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">8</span>Valor total (R$)
+          </label>
+          <input type="number" id="campo-forn-valor" class="form-control" step="0.01" min="0.01" placeholder="0,00" required />
+        </div>
+
+        <button type="submit" id="btn-salvar-fornecedor" class="btn-salvar-unico" style="background:#047857;">
+          SALVAR LANÇAMENTO DE FORNECEDOR
+        </button>
+      </form>
+
+      <!-- FORMULÁRIO 2B: COMPRA AVULSA / CUPOM / COMPROVANTE (CÂMERA + RATEIO) -->
+      <form id="form-compra-avulsa" class="mobile-card hidden" autocomplete="off">
+        <!-- Leitura pela Câmera (QR Code NFC-e + OCR) — descarta a imagem após ler -->
+        <div class="form-group">
+          <label for="input-camera-cupom" class="btn-camera-scan">
+            📷 Ler Cupom / Comprovante com a Câmera
+          </label>
+          <input type="file" id="input-camera-cupom" accept="image/*" capture="environment" class="hidden" />
+          <div id="ocr-status-box" class="ocr-status-box hidden"></div>
+          <div id="ocr-candidates-box" class="ocr-candidates-box hidden"></div>
+        </div>
+
+        <!-- 1. Tipo de Documento -->
+        <div class="form-group">
+          <label class="form-label" for="campo-cmp-tipo">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">1</span>Tipo de documento
+          </label>
+          <select id="campo-cmp-tipo" class="form-control" required>
+            <option value="Cupom Fiscal">Cupom Fiscal (NFC-e / SAT)</option>
+            <option value="Nota Fiscal">Nota Fiscal (NF-e)</option>
+            <option value="Comprovante Cartão">Comprovante de Cartão</option>
+            <option value="Recibo">Recibo</option>
+            <option value="Sem Comprovante">Sem Comprovante / Outro</option>
+          </select>
+        </div>
+
+        <!-- 2. Número do Comprovante / NF / Recibo -->
+        <div class="form-group">
+          <label class="form-label" for="campo-cmp-numero">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">2</span>Nº do Comprovante / NF / Recibo (se houver)
+          </label>
+          <input type="text" id="campo-cmp-numero" class="form-control" placeholder="Lido pela câmera ou digite (NSU, DOC, NF...)" />
+        </div>
+
+        <!-- 3. Empresas — Botão Único Retrátil com Rateio Igualitário Automático -->
+        <div class="form-group">
+          <label class="form-label">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">3</span>Empresa(s) da compra (se marcar mais de 1, divide igualmente)
+          </label>
+          <div class="multi-emp-picker" id="picker-cmp-empresas">
+            <button type="button" id="btn-abrir-cmp-empresas" class="btn-multi-emp-trigger">
+              <span class="trigger-text">🏢 Selecionar empresa(s)...</span>
+              <span class="chevron">▾</span>
+            </button>
+            <div id="panel-cmp-empresas" class="multi-emp-panel hidden">
+              <input type="text" id="busca-panel-cmp-emp" class="form-control" placeholder="🔍 Filtrar empresa..." style="padding: 9px 12px; font-size: 14px;" />
+              <div id="lista-cmp-empresas" class="rateio-empresas-grid"></div>
+              <button type="button" id="btn-confirmar-cmp-empresas" class="btn btn-success btn-sm" style="width:100%;">
+                ✓ Confirmar Seleção
+              </button>
+            </div>
+            <div id="chips-cmp-empresas" class="multi-emp-chips hidden"></div>
+          </div>
+          <div id="box-rateio-preview" class="rateio-preview-box hidden"></div>
+        </div>
+
+        <!-- 4. Descrição / Estabelecimento -->
+        <div class="form-group">
+          <label class="form-label" for="campo-cmp-descricao">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">4</span>Estabelecimento / Descrição da compra
+          </label>
+          <input type="text" id="campo-cmp-descricao" class="form-control" placeholder="Ex: Atacadão, mercado, material de limpeza..." required />
+        </div>
+
+        <!-- 5. Forma de Pagamento -->
+        <div class="form-group">
+          <label class="form-label">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">5</span>Forma de pagamento
+          </label>
+          <div class="forma-grid">
+            <div class="turno-option">
+              <input type="radio" name="cmp-forma" id="cmp-forma-credito" value="Cartão de Crédito" checked required />
+              <label for="cmp-forma-credito">Crédito</label>
+            </div>
+            <div class="turno-option">
+              <input type="radio" name="cmp-forma" id="cmp-forma-debito" value="Cartão de Débito" />
+              <label for="cmp-forma-debito">Débito</label>
+            </div>
+            <div class="turno-option">
+              <input type="radio" name="cmp-forma" id="cmp-forma-pix" value="PIX" />
+              <label for="cmp-forma-pix">PIX</label>
+            </div>
+            <div class="turno-option">
+              <input type="radio" name="cmp-forma" id="cmp-forma-dinheiro" value="Dinheiro" />
+              <label for="cmp-forma-dinheiro">Dinheiro</label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Data e Valor Total -->
+        <div class="form-group">
+          <label class="form-label" for="campo-cmp-data">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">6</span>Data da compra
+          </label>
+          <input type="date" id="campo-cmp-data" class="form-control" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="campo-cmp-valor">
+            <span class="step-num" style="background:#dcfce7; color:#047857;">7</span>Valor total da compra (R$)
+          </label>
+          <input type="number" id="campo-cmp-valor" class="form-control" step="0.01" min="0.01" placeholder="0,00" required />
+        </div>
+
+        <button type="submit" id="btn-salvar-compra-avulsa" class="btn-salvar-unico" style="background:#047857;">
+          SALVAR COMPRA / COMPROVANTE
+        </button>
+      </form>
+      </div>
     </section>
   </main>
 
-  <script src="../js/config.js"></script>
-  <script src="../js/db.js"></script>
-  <script src="../js/lancamentos.js"></script>
-  <script src="../js/pwa.js"></script>
+  <script src="../js/config.js?v=1.2.0"></script>
+  <script src="../js/db.js?v=1.2.0"></script>
+  <script src="../js/lancamentos.js?v=1.2.0"></script>
+  <script src="../js/pwa.js?v=1.2.0"></script>
   <script>
     window.initPwaModule({
-      appKey: "se_lancamentos",
+      appKey: "se_extras",
       shortName: "SE Extras",
       iconUrl: "icon-se-192.png",
       iconDownloadUrl: "icon-se-512.png",

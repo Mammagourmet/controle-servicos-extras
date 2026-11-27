@@ -272,6 +272,449 @@ body {
 }
 
 /* ==========================================================================
+   BUSCA COM LUPA (COMBOBOX COMPACTO PARA CELULAR) E SELETOR DE MODO
+   ========================================================================== */
+.mode-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+  background: #e2e8f0;
+  padding: 5px;
+  border-radius: 12px;
+}
+
+.mode-switch-btn {
+  border: none;
+  background: transparent;
+  padding: 10px 8px;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.mode-switch-btn.active-se {
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(30, 64, 175, 0.25);
+}
+
+.mode-switch-btn.active-forn {
+  background: #047857;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(4, 120, 87, 0.25);
+}
+
+.mobile-header.forn-mode {
+  background: #047857;
+  box-shadow: 0 4px 12px rgba(4, 120, 87, 0.22);
+}
+
+.search-combobox {
+  position: relative;
+  width: 100%;
+}
+
+.search-combobox .search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1rem;
+  color: #64748b;
+  pointer-events: none;
+  line-height: 1;
+}
+
+.search-combobox .search-input {
+  padding-left: 38px;
+  padding-right: 36px;
+}
+
+.search-combobox .search-input.selected {
+  border-color: var(--primary);
+  background: #f8fafc;
+  font-weight: 600;
+}
+
+.search-combobox .search-clear-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.search-combobox .search-clear-btn:hover {
+  background: #cbd5e1;
+}
+
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1.5px solid #94a3b8;
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+  max-height: 215px;
+  overflow-y: auto;
+  z-index: 60;
+}
+
+.search-option {
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-option:last-child {
+  border-bottom: none;
+}
+
+.search-option:hover,
+.search-option:active {
+  background: var(--primary-light);
+}
+
+.search-option-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.search-option-sub {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.search-empty {
+  padding: 12px;
+  font-size: 0.84rem;
+  color: #64748b;
+  text-align: center;
+}
+
+.forma-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.status-pag-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.recibo-data-manual {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1.5px dashed #334155;
+  border-radius: 6px;
+  background: #f8fafc;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.9rem;
+}
+
+.adm-tab-btn.forn-tab {
+  color: #047857;
+}
+
+.adm-tab-btn.forn-tab.active {
+  color: #047857;
+  border-bottom-color: #047857;
+  background: #ecfdf5;
+}
+
+/* Sub-seletor dentro de Fornecedores no celular + Botão Câmera + Rateio */
+.forn-sub-switcher {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 14px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+.forn-sub-btn {
+  border: none;
+  background: transparent;
+  padding: 9px 6px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #065f46;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.forn-sub-btn.active {
+  background: #047857;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25);
+}
+
+.btn-camera-scan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 12px;
+  border-radius: 12px;
+  border: 2px dashed #047857;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  margin-bottom: 10px;
+  transition: all 0.15s;
+}
+
+.btn-camera-scan:hover {
+  background: #d1fae5;
+}
+
+.ocr-status-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #bfdbfe;
+}
+
+.ocr-status-box.ok {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+
+.ocr-status-box.warn {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+
+.ocr-candidates-box {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+}
+
+.ocr-candidates-title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.ocr-candidates-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ocr-cand-chip {
+  border: 1.5px solid #047857;
+  background: #ffffff;
+  color: #065f46;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.ocr-cand-chip.active,
+.ocr-cand-chip:hover {
+  background: #047857;
+  color: #ffffff;
+}
+
+.ocr-raw-details {
+  margin-top: 8px;
+  font-size: 0.76rem;
+  color: #475569;
+}
+
+.ocr-raw-details pre {
+  margin-top: 6px;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  max-height: 120px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.72rem;
+  color: #334155;
+}
+
+.rateio-empresas-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.rateio-emp-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: #1e293b;
+  transition: all 0.15s;
+}
+
+.rateio-emp-item.checked {
+  border-color: #047857;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.rateio-emp-item input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #047857;
+}
+
+.rateio-preview-box {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+/* Botão retrátil de múltipla seleção de empresas */
+.multi-emp-picker {
+  position: relative;
+  width: 100%;
+}
+
+.btn-multi-emp-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 14px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.btn-multi-emp-trigger.has-value {
+  border-color: #047857;
+  background: #f0fdf4;
+  color: #065f46;
+}
+
+.btn-multi-emp-trigger .chevron {
+  font-size: 0.9rem;
+  transition: transform 0.15s;
+}
+
+.btn-multi-emp-trigger.open .chevron {
+  transform: rotate(180deg);
+}
+
+.multi-emp-panel {
+  margin-top: 6px;
+  background: #ffffff;
+  border: 1.5px solid #047857;
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+.multi-emp-panel .rateio-empresas-grid {
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 8px 0 10px;
+}
+
+.multi-emp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.emp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #065f46;
+  border: 1px solid #86efac;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.emp-chip button {
+  border: none;
+  background: transparent;
+  color: #065f46;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+/* ==========================================================================
    2. MÓDULO ADMINISTRATIVO (ADM - RESPONSIVO CELULAR E COMPUTADOR)
    ========================================================================== */
 .adm-layout {

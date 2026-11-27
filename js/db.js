@@ -7,6 +7,7 @@
   const STORAGE_KEYS = {
     SUPABASE_CREDS: "cse_supabase_creds_v1",
     DATA_STORE: "cse_datastore_v2",
+    DATA_STORE_SANDBOX: "cse_datastore_local_sandbox_v1",
     SESSION_LANCADOR: "cse_session_lancador_v1",
     SESSION_ADM: "cse_session_adm_v1"
   };
@@ -14,26 +15,172 @@
   let supabaseClient = null;
   let isCloudConnected = false;
 
+  function isSandboxMode() {
+    return Boolean(window.APP_CONFIG && window.APP_CONFIG.LOCAL_SANDBOX_MODE === true);
+  }
+
+  function getActiveStoreKey() {
+    return isSandboxMode() ? STORAGE_KEYS.DATA_STORE_SANDBOX : STORAGE_KEYS.DATA_STORE;
+  }
+
   function getInitialStore() {
     const now = new Date().toISOString();
+    const hoje = now.slice(0, 10);
+
+    if (isSandboxMode()) {
+      return {
+        empresas: [
+          { id: "emp_1", nome: "MAMMA GOURMET", cnpj: "", ativo: true, criado_em: now },
+          { id: "emp_2", nome: "APL GRANJA", cnpj: "", ativo: true, criado_em: now }
+        ],
+        cargos: [
+          { id: "crg_1", nome: "Garçom", ativo: true, criado_em: now },
+          { id: "crg_2", nome: "Cozinheiro", ativo: true, criado_em: now },
+          { id: "crg_3", nome: "Auxiliar de Cozinha", ativo: true, criado_em: now }
+        ],
+        colaboradores: [
+          { id: "col_1", nome: "Lucas Ferreira", cargo_id: "crg_1", cargo_nome: "Garçom", documento: "123.456.789-00", telefone: "", ativo: true, criado_em: now },
+          { id: "col_2", nome: "Mariana Costa", cargo_id: "crg_2", cargo_nome: "Cozinheiro", documento: "234.567.890-11", telefone: "", ativo: true, criado_em: now },
+          { id: "col_3", nome: "Rafael Mendes", cargo_id: "crg_3", cargo_nome: "Auxiliar de Cozinha", documento: "345.678.901-22", telefone: "", ativo: true, criado_em: now }
+        ],
+        tabela_valores: [
+          { id: "val_1", empresa_id: "emp_1", empresa_nome: "MAMMA GOURMET", cargo_id: "crg_1", cargo_nome: "Garçom", valor: 150, atualizado_em: now },
+          { id: "val_2", empresa_id: "emp_1", empresa_nome: "MAMMA GOURMET", cargo_id: "crg_2", cargo_nome: "Cozinheiro", valor: 200, atualizado_em: now },
+          { id: "val_3", empresa_id: "emp_2", empresa_nome: "APL GRANJA", cargo_id: "crg_1", cargo_nome: "Garçom", valor: 160, atualizado_em: now },
+          { id: "val_4", empresa_id: "emp_2", empresa_nome: "APL GRANJA", cargo_id: "crg_3", cargo_nome: "Auxiliar de Cozinha", valor: 130, atualizado_em: now }
+        ],
+        usuarios: [
+          { id: "usr_admin_1", nome: "ANDRE SILVA", login: "andre", senha: "982185", perfil: "ADM", pode_lancar_fornecedor: true, ativo: true, criado_em: now },
+          { id: "usr_lanc_1", nome: "Operador Comum (Teste)", login: "operador", senha: "123", perfil: "LANCADOR", pode_lancar_fornecedor: false, ativo: true, criado_em: now }
+        ],
+        lancamentos: [
+          {
+            id: "lnc_sandbox_1",
+            colaborador_id: "col_1",
+            colaborador_nome: "Lucas Ferreira",
+            cargo_id: "crg_1",
+            cargo_nome: "Garçom",
+            empresa_id: "emp_1",
+            empresa_nome: "MAMMA GOURMET",
+            data_trabalho: hoje,
+            turno: "Noite",
+            motivo: "Cobertura de folga (Exemplo Local)",
+            valor_tabela: 150,
+            valor: 150,
+            valor_alterado_manual: false,
+            solicitante_id: "usr_admin_1",
+            solicitante_nome: "ANDRE SILVA",
+            lancado_por_id: "usr_admin_1",
+            lancado_por_nome: "ANDRE SILVA",
+            lancado_por_login: "andre",
+            status_lancamento: "ATIVO",
+            status_pagamento: "PAGO",
+            data_pagamento: now,
+            fechamento_ref: "Teste Local",
+            conservar_legal: false,
+            historico: [{ data: now, acao: "CRIAÇÃO", usuario: "ANDRE SILVA (andre)", detalhes: "Registro de exemplo local" }],
+            criado_em: now,
+            atualizado_em: now
+          }
+        ],
+        fornecedores: [
+          { id: "forn_1", nome: "Hortifruti Boa Mesa", chave_pix: "11999990001", documento: "12.345.678/0001-90", telefone: "(11) 99999-0001", ativo: true, criado_em: now },
+          { id: "forn_2", nome: "Distribuidora Bebidas Sul", chave_pix: "financeiro@bebidassul.com.br", documento: "98.765.432/0001-10", telefone: "(11) 98888-0002", ativo: true, criado_em: now }
+        ],
+        lancamentos_fornecedores: [
+          {
+            id: "lforn_sandbox_1",
+            fornecedor_id: "forn_1",
+            fornecedor_nome: "Hortifruti Boa Mesa",
+            chave_pix: "11999990001",
+            empresa_id: "emp_1",
+            empresa_nome: "MAMMA GOURMET",
+            data_compra: hoje,
+            descricao: "Verduras e legumes frescos (Exemplo Local)",
+            forma_pagamento: "PIX",
+            valor: 320.5,
+            solicitante_id: "usr_admin_1",
+            solicitante_nome: "ANDRE SILVA",
+            lancado_por_id: "usr_admin_1",
+            lancado_por_nome: "ANDRE SILVA",
+            lancado_por_login: "andre",
+            status_lancamento: "ATIVO",
+            status_pagamento: "PAGO",
+            data_pagamento: now,
+            historico: [{ data: now, acao: "CRIAÇÃO", usuario: "ANDRE SILVA (andre)", detalhes: "Lançamento de fornecedor de exemplo local" }],
+            criado_em: now,
+            atualizado_em: now
+          }
+        ],
+        compras_avulsas: [
+          {
+            id: "cmp_sandbox_1",
+            rateio_grupo_id: "rat_sandbox_1",
+            rateio_indice: 1,
+            rateio_total_empresas: 2,
+            empresa_id: "emp_1",
+            empresa_nome: "MAMMA GOURMET",
+            tipo_documento: "Cupom Fiscal",
+            numero_documento: "004829",
+            descricao: "Atacadão — Descartáveis e limpeza (Exemplo Rateio)",
+            forma_pagamento: "Cartão de Crédito",
+            data_compra: hoje,
+            valor_total_compra: 250.0,
+            valor_empresa: 125.0,
+            lancado_por_id: "usr_admin_1",
+            lancado_por_nome: "ANDRE SILVA",
+            lancado_por_login: "andre",
+            status_lancamento: "ATIVO",
+            criado_em: now,
+            atualizado_em: now
+          },
+          {
+            id: "cmp_sandbox_2",
+            rateio_grupo_id: "rat_sandbox_1",
+            rateio_indice: 2,
+            rateio_total_empresas: 2,
+            empresa_id: "emp_2",
+            empresa_nome: "APL GRANJA",
+            tipo_documento: "Cupom Fiscal",
+            numero_documento: "004829",
+            descricao: "Atacadão — Descartáveis e limpeza (Exemplo Rateio)",
+            forma_pagamento: "Cartão de Crédito",
+            data_compra: hoje,
+            valor_total_compra: 250.0,
+            valor_empresa: 125.0,
+            lancado_por_id: "usr_admin_1",
+            lancado_por_nome: "ANDRE SILVA",
+            lancado_por_login: "andre",
+            status_lancamento: "ATIVO",
+            criado_em: now,
+            atualizado_em: now
+          }
+        ]
+      };
+    }
+
     return {
       empresas: [],
       cargos: [],
       colaboradores: [],
       tabela_valores: [],
       usuarios: [
-        { id: "usr_admin_1", nome: "ANDRE SILVA", login: "andre", senha: "982185", perfil: "ADM", ativo: true, criado_em: now }
+        { id: "usr_admin_1", nome: "ANDRE SILVA", login: "andre", senha: "982185", perfil: "ADM", pode_lancar_fornecedor: true, ativo: true, criado_em: now }
       ],
-      lancamentos: []
+      lancamentos: [],
+      fornecedores: [],
+      lancamentos_fornecedores: [],
+      compras_avulsas: []
     };
   }
 
   function loadLocalStore() {
     try {
-      const raw = localStorage.getItem(STORAGE_KEYS.DATA_STORE);
+      const key = getActiveStoreKey();
+      const raw = localStorage.getItem(key);
       if (!raw) {
         const init = getInitialStore();
-        localStorage.setItem(STORAGE_KEYS.DATA_STORE, JSON.stringify(init));
+        localStorage.setItem(key, JSON.stringify(init));
         return init;
       }
       const parsed = JSON.parse(raw);
@@ -44,7 +191,10 @@
         colaboradores: Array.isArray(parsed.colaboradores) ? parsed.colaboradores : init.colaboradores,
         tabela_valores: Array.isArray(parsed.tabela_valores) ? parsed.tabela_valores : init.tabela_valores,
         usuarios: Array.isArray(parsed.usuarios) && parsed.usuarios.length > 0 ? parsed.usuarios : init.usuarios,
-        lancamentos: Array.isArray(parsed.lancamentos) ? parsed.lancamentos : init.lancamentos
+        lancamentos: Array.isArray(parsed.lancamentos) ? parsed.lancamentos : init.lancamentos,
+        fornecedores: Array.isArray(parsed.fornecedores) ? parsed.fornecedores : init.fornecedores,
+        lancamentos_fornecedores: Array.isArray(parsed.lancamentos_fornecedores) ? parsed.lancamentos_fornecedores : init.lancamentos_fornecedores,
+        compras_avulsas: Array.isArray(parsed.compras_avulsas) ? parsed.compras_avulsas : init.compras_avulsas
       };
     } catch (e) {
       console.error("Erro ao carregar store local:", e);
@@ -52,8 +202,35 @@
     }
   }
 
-  function saveLocalStore(store) {
-    localStorage.setItem(STORAGE_KEYS.DATA_STORE, JSON.stringify(store));
+  function saveLocalStore(store, skipSandboxPush = false) {
+    localStorage.setItem(getActiveStoreKey(), JSON.stringify(store));
+    if (isSandboxMode() && !skipSandboxPush && typeof fetch === "function") {
+      try {
+        fetch("/api/local-sandbox", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(store),
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
+    }
+  }
+
+  async function syncFromLocalSandboxServer() {
+    if (!isSandboxMode() || typeof fetch !== "function") return loadLocalStore();
+    try {
+      const resp = await fetch(`/api/local-sandbox?t=${Date.now()}`, { cache: "no-store" });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data && Array.isArray(data.empresas)) {
+          saveLocalStore(data, true);
+          return data;
+        }
+      }
+    } catch (e) {}
+    const local = loadLocalStore();
+    saveLocalStore(local, false);
+    return local;
   }
 
   function getSupabaseCredentials() {
@@ -96,8 +273,18 @@
   }
 
   async function initDatabase() {
-    // Remove o cache antigo v1 que continha dados de demonstração
+    // Remove caches antigos e dados de sandbox local quando em modo produção
     try { localStorage.removeItem("cse_datastore_v1"); } catch (e) {}
+    if (!isSandboxMode()) {
+      try { localStorage.removeItem(STORAGE_KEYS.DATA_STORE_SANDBOX); } catch (e) {}
+    }
+
+    if (isSandboxMode()) {
+      supabaseClient = null;
+      isCloudConnected = false;
+      await syncFromLocalSandboxServer();
+      return { mode: "SANDBOX_LOCAL", connected: false, sandbox: true };
+    }
 
     const creds = getSupabaseCredentials();
     if (creds.url && creds.key && window.supabase && typeof window.supabase.createClient === "function") {
@@ -133,14 +320,18 @@
         resColaboradores,
         resValores,
         resUsuarios,
-        resLancamentos
+        resLancamentos,
+        resFornecedores,
+        resLancFornecedores
       ] = await Promise.all([
         supabaseClient.from("empresas").select("*"),
         supabaseClient.from("cargos").select("*"),
         supabaseClient.from("colaboradores").select("*"),
         supabaseClient.from("tabela_valores").select("*"),
         supabaseClient.from("usuarios").select("*"),
-        supabaseClient.from("lancamentos").select("*")
+        supabaseClient.from("lancamentos").select("*"),
+        supabaseClient.from("fornecedores").select("*"),
+        supabaseClient.from("lancamentos_fornecedores").select("*")
       ]);
 
       const merged = {
@@ -159,6 +350,16 @@
             ...l,
             valor: Number(l.valor || 0),
             valor_tabela: Number(l.valor_tabela || 0),
+            historico: Array.isArray(l.historico) ? l.historico : []
+          })),
+          x => x.id
+        ),
+        fornecedores: mergeListsUnique(local.fornecedores, resFornecedores.data || [], x => x.id),
+        lancamentos_fornecedores: mergeListsUnique(
+          local.lancamentos_fornecedores,
+          (resLancFornecedores.data || []).map(l => ({
+            ...l,
+            valor: Number(l.valor || 0),
             historico: Array.isArray(l.historico) ? l.historico : []
           })),
           x => x.id
@@ -226,9 +427,24 @@
     if (store.lancamentos && store.lancamentos.length > 0) {
       await supabaseClient.from("lancamentos").upsert(store.lancamentos, { onConflict: "id" });
     }
+
+    if (store.fornecedores && store.fornecedores.length > 0) {
+      await supabaseClient.from("fornecedores").upsert(store.fornecedores, { onConflict: "id" });
+    }
+
+    if (store.lancamentos_fornecedores && store.lancamentos_fornecedores.length > 0) {
+      await supabaseClient.from("lancamentos_fornecedores").upsert(store.lancamentos_fornecedores, { onConflict: "id" });
+    }
+
+    if (store.compras_avulsas && store.compras_avulsas.length > 0) {
+      await supabaseClient.from("compras_avulsas").upsert(store.compras_avulsas, { onConflict: "id" });
+    }
   }
 
   async function pullAllFromCloud() {
+    if (isSandboxMode()) {
+      return await syncFromLocalSandboxServer();
+    }
     if (!supabaseClient || !isCloudConnected) return loadLocalStore();
     try {
       const [
@@ -237,14 +453,20 @@
         resColaboradores,
         resValores,
         resUsuarios,
-        resLancamentos
+        resLancamentos,
+        resFornecedores,
+        resLancFornecedores,
+        resComprasAvulsas
       ] = await Promise.all([
         supabaseClient.from("empresas").select("*").order("nome"),
         supabaseClient.from("cargos").select("*").order("nome"),
         supabaseClient.from("colaboradores").select("*").order("nome"),
         supabaseClient.from("tabela_valores").select("*"),
         supabaseClient.from("usuarios").select("*").order("nome"),
-        supabaseClient.from("lancamentos").select("*").order("data_trabalho", { ascending: false })
+        supabaseClient.from("lancamentos").select("*").order("data_trabalho", { ascending: false }),
+        supabaseClient.from("fornecedores").select("*").order("nome"),
+        supabaseClient.from("lancamentos_fornecedores").select("*").order("data_compra", { ascending: false }),
+        supabaseClient.from("compras_avulsas").select("*").order("data_compra", { ascending: false })
       ]);
 
       // Remove automaticamente qualquer dado de demonstração antigo caso alguma aba antiga tenha reenviado
@@ -310,7 +532,18 @@
           valor: Number(v.valor || 0)
         })) : local.tabela_valores,
         usuarios: !resUsuarios.error && usuariosLimpos.length > 0 ? usuariosLimpos : local.usuarios,
-        lancamentos: !resLancamentos.error ? lancamentosLimpos : local.lancamentos
+        lancamentos: !resLancamentos.error ? lancamentosLimpos : local.lancamentos,
+        fornecedores: !resFornecedores.error && resFornecedores.data ? resFornecedores.data : local.fornecedores,
+        lancamentos_fornecedores: !resLancFornecedores.error && resLancFornecedores.data ? resLancFornecedores.data.map(l => ({
+          ...l,
+          valor: Number(l.valor || 0),
+          historico: Array.isArray(l.historico) ? l.historico : []
+        })) : local.lancamentos_fornecedores,
+        compras_avulsas: !resComprasAvulsas.error && resComprasAvulsas.data ? resComprasAvulsas.data.map(c => ({
+          ...c,
+          valor_total_compra: Number(c.valor_total_compra || 0),
+          valor_empresa: Number(c.valor_empresa || 0)
+        })) : local.compras_avulsas
       };
       saveLocalStore(updated);
       return updated;
@@ -436,6 +669,7 @@
       nome: user.nome,
       login: user.login,
       perfil: user.perfil,
+      pode_lancar_fornecedor: user.perfil === "ADM" ? true : Boolean(user.pode_lancar_fornecedor),
       logado_em: new Date().toISOString()
     };
 
@@ -670,6 +904,321 @@
     return true;
   }
 
+  // ==========================================================================
+  // MÓDULO DE FORNECEDORES E PRODUTOS (SEPARADO DE COLABORADORES)
+  // ==========================================================================
+  async function cadastrarFornecedorRapido(nome, chavePix, documento = "", telefone = "") {
+    const nomeLimpo = String(nome || "").trim();
+    const pixLimpo = String(chavePix || "").trim();
+    if (!nomeLimpo) throw new Error("Informe o nome do fornecedor.");
+
+    const novoForn = {
+      id: generateId("forn"),
+      nome: nomeLimpo,
+      chave_pix: pixLimpo,
+      documento: String(documento || "").trim(),
+      telefone: String(telefone || "").trim(),
+      ativo: true,
+      criado_em: new Date().toISOString()
+    };
+    return await upsertItem("fornecedores", novoForn);
+  }
+
+  async function criarLancamentoFornecedor(dados, usuarioSessao) {
+    const store = loadLocalStore();
+    const forn = store.fornecedores.find(f => f.id === dados.fornecedor_id);
+    if (!forn) throw new Error("Selecione um fornecedor válido.");
+
+    const empresaIds = Array.isArray(dados.empresa_ids) && dados.empresa_ids.length > 0
+      ? dados.empresa_ids.filter(Boolean)
+      : (dados.empresa_id ? [dados.empresa_id] : []);
+    const empresas = empresaIds.map(id => store.empresas.find(e => e.id === id)).filter(Boolean);
+    if (empresas.length === 0) throw new Error("Selecione pelo menos uma empresa válida.");
+
+    const valorTotal = Number(dados.valor);
+    if (isNaN(valorTotal) || valorTotal <= 0) throw new Error("Informe um valor válido.");
+
+    const statusPag = dados.status_pagamento === "PAGO" ? "PAGO" : "PENDENTE";
+    const now = new Date().toISOString();
+    const chavePixUsada = String(dados.chave_pix !== undefined ? dados.chave_pix : (forn.chave_pix || "")).trim();
+
+    // Atualiza chave PIX no cadastro do fornecedor caso tenha sido preenchida pela primeira vez
+    if (chavePixUsada && !forn.chave_pix) {
+      await upsertItem("fornecedores", { ...forn, chave_pix: chavePixUsada });
+    }
+
+    // Divisão exata em centavos para rateio igualitário entre as empresas selecionadas
+    const totalCentavos = Math.round(valorTotal * 100);
+    const qtd = empresas.length;
+    const baseCentavos = Math.floor(totalCentavos / qtd);
+    const restoCentavos = totalCentavos - (baseCentavos * qtd);
+    const grupoId = qtd > 1 ? generateId("ratf") : "";
+    const descBase = String(dados.descricao || "").trim();
+    const criados = [];
+
+    for (let i = 0; i < qtd; i++) {
+      const emp = empresas[i];
+      const centavosEmp = baseCentavos + (i < restoCentavos ? 1 : 0);
+      const valorEmpresa = Number((centavosEmp / 100).toFixed(2));
+      const tagRateio = qtd > 1 ? ` [Rateio ${i + 1}/${qtd} — Total R$ ${valorTotal.toFixed(2).replace(".", ",")}]` : "";
+
+      const novo = {
+        id: generateId("lforn"),
+        rateio_grupo_id: grupoId,
+        rateio_indice: i + 1,
+        rateio_total_empresas: qtd,
+        valor_total_compra: Number(valorTotal.toFixed(2)),
+        fornecedor_id: forn.id,
+        fornecedor_nome: forn.nome,
+        chave_pix: chavePixUsada,
+        empresa_id: emp.id,
+        empresa_nome: emp.nome,
+        data_compra: dados.data_compra,
+        descricao: `${descBase}${tagRateio}`,
+        forma_pagamento: dados.forma_pagamento || "PIX",
+        valor: valorEmpresa,
+        solicitante_id: usuarioSessao.id,
+        solicitante_nome: usuarioSessao.nome,
+        lancado_por_id: usuarioSessao.id,
+        lancado_por_nome: usuarioSessao.nome,
+        lancado_por_login: usuarioSessao.login,
+        status_lancamento: "ATIVO",
+        status_pagamento: statusPag,
+        data_pagamento: statusPag === "PAGO" ? now : null,
+        historico: [
+          {
+            data: now,
+            acao: "CRIAÇÃO",
+            usuario: `${usuarioSessao.nome} (${usuarioSessao.login})`,
+            detalhes: `Fornecedor: ${forn.nome} | Forma: ${dados.forma_pagamento || "PIX"} | Status: ${statusPag} — R$ ${valorEmpresa.toFixed(2).replace(".", ",")}${tagRateio}`
+          }
+        ],
+        criado_em: now,
+        atualizado_em: now
+      };
+
+      await upsertItem("lancamentos_fornecedores", novo);
+      criados.push(novo);
+    }
+
+    return criados;
+  }
+
+  async function editarLancamentoFornecedor(id, novosDados, motivoAlteracao, usuarioAdm) {
+    const store = loadLocalStore();
+    const atual = store.lancamentos_fornecedores.find(l => l.id === id);
+    if (!atual) throw new Error("Lançamento de fornecedor não encontrado.");
+
+    const forn = store.fornecedores.find(f => f.id === novosDados.fornecedor_id) || {
+      id: atual.fornecedor_id,
+      nome: atual.fornecedor_nome,
+      chave_pix: atual.chave_pix
+    };
+    const emp = store.empresas.find(e => e.id === novosDados.empresa_id) || {
+      id: atual.empresa_id,
+      nome: atual.empresa_nome
+    };
+
+    const mudancas = [];
+    if (atual.fornecedor_id !== forn.id) mudancas.push(`Fornecedor: ${atual.fornecedor_nome} -> ${forn.nome}`);
+    if (atual.empresa_id !== emp.id) mudancas.push(`Empresa: ${atual.empresa_nome} -> ${emp.nome}`);
+    if (atual.data_compra !== novosDados.data_compra) mudancas.push(`Data: ${atual.data_compra} -> ${novosDados.data_compra}`);
+    if (atual.forma_pagamento !== novosDados.forma_pagamento) mudancas.push(`Forma: ${atual.forma_pagamento} -> ${novosDados.forma_pagamento}`);
+    if (Number(atual.valor) !== Number(novosDados.valor)) mudancas.push(`Valor: R$ ${Number(atual.valor).toFixed(2)} -> R$ ${Number(novosDados.valor).toFixed(2)}`);
+    if (atual.descricao !== novosDados.descricao) mudancas.push("Descrição alterada");
+
+    const now = new Date().toISOString();
+    const historico = Array.isArray(atual.historico) ? [...atual.historico] : [];
+    historico.push({
+      data: now,
+      acao: "ALTERAÇÃO ADM",
+      usuario: `${usuarioAdm.nome} (${usuarioAdm.login})`,
+      detalhes: `${mudancas.join(" | ") || "Dados revisados"}${motivoAlteracao ? ` — Justificativa: ${motivoAlteracao}` : ""}`
+    });
+
+    const atualizado = {
+      ...atual,
+      fornecedor_id: forn.id,
+      fornecedor_nome: forn.nome,
+      chave_pix: String(novosDados.chave_pix !== undefined ? novosDados.chave_pix : forn.chave_pix || "").trim(),
+      empresa_id: emp.id,
+      empresa_nome: emp.nome,
+      data_compra: novosDados.data_compra,
+      descricao: String(novosDados.descricao || "").trim(),
+      forma_pagamento: novosDados.forma_pagamento,
+      valor: Number(novosDados.valor),
+      historico,
+      atualizado_em: now
+    };
+    return await upsertItem("lancamentos_fornecedores", atualizado);
+  }
+
+  async function alterarStatusLancamentoFornecedor(id, novoStatus, justificativa, usuarioAdm) {
+    const store = loadLocalStore();
+    const atual = store.lancamentos_fornecedores.find(l => l.id === id);
+    if (!atual) throw new Error("Lançamento de fornecedor não encontrado.");
+
+    const now = new Date().toISOString();
+    const historico = Array.isArray(atual.historico) ? [...atual.historico] : [];
+    historico.push({
+      data: now,
+      acao: novoStatus === "CANCELADO" ? "CANCELAMENTO" : "REATIVAÇÃO",
+      usuario: `${usuarioAdm.nome} (${usuarioAdm.login})`,
+      detalhes: justificativa || `Status alterado para ${novoStatus}`
+    });
+
+    return await upsertItem("lancamentos_fornecedores", {
+      ...atual,
+      status_lancamento: novoStatus,
+      historico,
+      atualizado_em: now
+    });
+  }
+
+  async function alterarStatusPagamentoFornecedor(ids, novoStatusPagamento, usuarioAdm) {
+    const store = loadLocalStore();
+    const now = new Date().toISOString();
+    const idList = Array.isArray(ids) ? ids : [ids];
+    const atualizados = [];
+
+    for (const id of idList) {
+      const atual = store.lancamentos_fornecedores.find(l => l.id === id);
+      if (!atual || atual.status_lancamento === "CANCELADO") continue;
+      if (atual.status_pagamento === novoStatusPagamento) continue;
+
+      const historico = Array.isArray(atual.historico) ? [...atual.historico] : [];
+      historico.push({
+        data: now,
+        acao: novoStatusPagamento === "PAGO" ? "PAGAMENTO REALIZADO" : "PAGAMENTO PENDENTE",
+        usuario: `${usuarioAdm.nome} (${usuarioAdm.login})`,
+        detalhes: `Marcado como ${novoStatusPagamento}`
+      });
+
+      atualizados.push({
+        ...atual,
+        status_pagamento: novoStatusPagamento,
+        data_pagamento: novoStatusPagamento === "PAGO" ? now : null,
+        historico,
+        atualizado_em: now
+      });
+    }
+
+    for (const item of atualizados) {
+      await upsertItem("lancamentos_fornecedores", item);
+    }
+    return atualizados.length;
+  }
+
+  // Atualiza data de pagamento em lote a partir do Recibo (sincroniza com Relatórios)
+  async function atualizarDataPagamentoEmLote(table, ids, dataIso, usuarioAdm) {
+    if (table !== "lancamentos" && table !== "lancamentos_fornecedores") {
+      throw new Error("Tabela inválida para atualização de data de pagamento.");
+    }
+    const store = loadLocalStore();
+    const list = store[table] || [];
+    const idList = Array.isArray(ids) ? ids : [ids];
+    const now = new Date().toISOString();
+    const dataLimpa = String(dataIso || "").trim();
+    const novaDataIso = dataLimpa ? `${dataLimpa.slice(0, 10)}T12:00:00.000Z` : null;
+    let count = 0;
+
+    for (const id of idList) {
+      const atual = list.find(l => l.id === id);
+      if (!atual || atual.status_lancamento === "CANCELADO") continue;
+
+      const historico = Array.isArray(atual.historico) ? [...atual.historico] : [];
+      historico.push({
+        data: now,
+        acao: novaDataIso ? "DATA DE PAGAMENTO ATUALIZADA" : "DATA DE PAGAMENTO LIMPA",
+        usuario: usuarioAdm ? `${usuarioAdm.nome} (${usuarioAdm.login})` : "ADM",
+        detalhes: novaDataIso
+          ? `Data de pagamento definida para ${dataLimpa.slice(0, 10).split("-").reverse().join("/")} pelo Recibo (marcado como PAGO)`
+          : `Data de pagamento deixada em branco para preenchimento manual no Recibo`
+      });
+
+      const atualizado = {
+        ...atual,
+        data_pagamento: novaDataIso,
+        status_pagamento: novaDataIso ? "PAGO" : atual.status_pagamento,
+        historico,
+        atualizado_em: now
+      };
+      await upsertItem(table, atualizado);
+      count++;
+    }
+    return count;
+  }
+
+  // ==========================================================================
+  // COMPRAS AVULSAS / CUPONS / COMPROVANTES (COM RATEIO AUTOMÁTICO POR EMPRESA)
+  // ==========================================================================
+  async function criarCompraAvulsaRateada(dados, usuarioSessao) {
+    const store = loadLocalStore();
+    const empresaIds = Array.isArray(dados.empresa_ids) ? dados.empresa_ids.filter(Boolean) : [];
+    if (empresaIds.length === 0) throw new Error("Selecione pelo menos uma empresa para esta compra.");
+
+    const valorTotal = Number(dados.valor_total);
+    if (isNaN(valorTotal) || valorTotal <= 0) throw new Error("Informe um valor total válido.");
+
+    const empresas = empresaIds
+      .map(id => store.empresas.find(e => e.id === id))
+      .filter(Boolean);
+    if (empresas.length === 0) throw new Error("Nenhuma empresa válida selecionada.");
+
+    // Divisão exata em centavos para não sobrar nem faltar 1 centavo no rateio
+    const totalCentavos = Math.round(valorTotal * 100);
+    const qtd = empresas.length;
+    const baseCentavos = Math.floor(totalCentavos / qtd);
+    const restoCentavos = totalCentavos - (baseCentavos * qtd);
+
+    const grupoId = generateId("rat");
+    const now = new Date().toISOString();
+    const criados = [];
+
+    for (let i = 0; i < qtd; i++) {
+      const emp = empresas[i];
+      const centavosEmp = baseCentavos + (i < restoCentavos ? 1 : 0);
+      const valorEmpresa = Number((centavosEmp / 100).toFixed(2));
+
+      const registro = {
+        id: generateId("cmp"),
+        rateio_grupo_id: grupoId,
+        rateio_indice: i + 1,
+        rateio_total_empresas: qtd,
+        empresa_id: emp.id,
+        empresa_nome: emp.nome,
+        tipo_documento: dados.tipo_documento || "Cupom Fiscal",
+        numero_documento: String(dados.numero_documento || "").trim(),
+        descricao: String(dados.descricao || "").trim(),
+        forma_pagamento: dados.forma_pagamento || "Cartão de Crédito",
+        data_compra: dados.data_compra,
+        valor_total_compra: Number(valorTotal.toFixed(2)),
+        valor_empresa: valorEmpresa,
+        lancado_por_id: usuarioSessao.id,
+        lancado_por_nome: usuarioSessao.nome,
+        lancado_por_login: usuarioSessao.login,
+        status_lancamento: "ATIVO",
+        criado_em: now,
+        atualizado_em: now
+      };
+      await upsertItem("compras_avulsas", registro);
+      criados.push(registro);
+    }
+
+    return criados;
+  }
+
+  async function alterarStatusCompraAvulsa(id, novoStatus) {
+    const store = loadLocalStore();
+    const atual = (store.compras_avulsas || []).find(c => c.id === id);
+    if (!atual) throw new Error("Registro de compra avulsa não encontrado.");
+    return await upsertItem("compras_avulsas", {
+      ...atual,
+      status_lancamento: novoStatus,
+      atualizado_em: new Date().toISOString()
+    });
+  }
+
   window.DB = {
     initDatabase,
     loadLocalStore,
@@ -680,11 +1229,13 @@
     getSupabaseCredentials,
     setSupabaseCredentials,
     isCloud: () => isCloudConnected,
+    isSandbox: isSandboxMode,
     generateId,
     upsertItem,
     deleteItem,
     buscarValorTabela,
     cadastrarColaboradorRapido,
+    cadastrarFornecedorRapido,
     loginUsuario,
     getSessao,
     logout,
@@ -692,6 +1243,13 @@
     editarLancamento,
     alterarStatusLancamento,
     alterarStatusPagamento,
+    criarLancamentoFornecedor,
+    editarLancamentoFornecedor,
+    alterarStatusLancamentoFornecedor,
+    alterarStatusPagamentoFornecedor,
+    atualizarDataPagamentoEmLote,
+    criarCompraAvulsaRateada,
+    alterarStatusCompraAvulsa,
     analisarRetencao30Dias,
     executarExpurgoSeguro
   };

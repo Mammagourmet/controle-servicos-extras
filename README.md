@@ -1,30 +1,23 @@
-# Sistema de Controle de Serviços Extras
+# Sistema de Controle de Serviços Extras (v1.2.0)
 
-Sistema web leve, responsivo e integrado para controle de serviços extras de colaboradores, dividido em **dois ambientes independentes** que compartilham o mesmo banco de dados:
+Sistema web leve, responsivo (PWA instalável no celular) e integrado ao **Supabase** para controle de serviços extras de colaboradores, fornecedores e compras avulsas, dividido em **dois ambientes independentes**:
 
-1. **Módulo de Lançamentos – Celular (`/lancamentos` ou `lancamentos.html`):**
-   - Tela exclusiva para solicitantes autorizados.
-   - Contém apenas os **6 campos obrigatórios** e o botão único **SALVAR LANÇAMENTO**.
-   - Permite **cadastrar novo colaborador (Nome + Cargo)** diretamente na tela do celular com 1 toque em `+ Novo Colaborador`.
-   - Preenche automaticamente o **Valor do Serviço** cruzando **Empresa + Cargo do Colaborador** na Tabela de Valores, permitindo edição manual quando necessário.
-   - Identifica automaticamente o usuário logado como o **Solicitante e Autor** do lançamento.
+1. **Módulo de Lançamentos – Celular (`/lancamentos/`):**
+   - Busca rápida com **lupa (🔍)** para **Colaborador** e **Empresa** (sem listas de tela inteira).
+   - Cadastro rápido de novo colaborador (`+ Novo Colaborador`) e preenchimento automático de valor pela Tabela de Valores (`Empresa + Cargo`).
+   - Para usuários liberados no ADM (e administradores), disponibiliza a aba **Fornecedor / Produto** com:
+     - **Fornecedor Fixo (PIX / Recibo):** busca com lupa, chave PIX automática e **rateio automático por 1 ou mais empresas**.
+     - **Compra / Cupom (Câmera):** leitura de cupons fiscais (QR Code) e comprovantes de cartão (OCR com filtro térmico), tipo de documento, número do comprovante e **rateio automático por empresa**.
 
-2. **Módulo Administrativo – ADM (`/adm` ou `adm.html`):**
-   - Totalmente adaptado para **celular (tabelas em formato de cards verticais)** e **computador**.
-   - Cadastros editáveis de **Tabela de Valores (Empresa + Cargo + Valor)**, **Colaboradores**, **Empresas**, **Cargos** e **Autorizados / Solicitantes (Login e Senha)**.
-   - Consulta, edição e cancelamento de lançamentos **mantendo histórico completo de auditoria**.
-   - **Fechamentos** semanais, quinzenais ou mensais, com acumulados por colaborador e por empresa.
-   - **Recibos individuais** por colaborador e por empresa (gera dois recibos separados automaticamente se o colaborador atuar em duas empresas), com impressão / salvamento em PDF.
-   - **Relatórios** exportáveis em **Excel (`.xlsx`)**.
-   - **Política de armazenamento de 30 dias** com exportação prévia para Excel e bloqueio automático contra exclusão de pagamentos pendentes ou retenções legais/financeiras.
+2. **Módulo Administrativo – ADM (`/adm/`):**
+   - Gestão completa de **Serviços Extras**, **Fechamentos**, **Recibos (PDF)**, **Relatórios (PDF Paisagem e Excel `.xlsx`)**, **Cadastros/Valores** e **Retenção de 30 dias**.
+   - **Data de Pagamento** integrada nos relatórios (Tela, PDF e Excel) e editável diretamente nos recibos (com opção de deixar em branco para preenchimento manual à caneta).
+   - Aba dedicada **Fornecedores / Produtos** (100% separada de colaboradores) com Lançamentos, Recibos, Relatório de Fornecedores, Cadastro e **Relatório de Compras e Comprovantes** (Excel com abas separadas por empresa).
 
 ---
 
-## Acessos Iniciais para Teste (Editáveis no Painel ADM)
+## Documentação Completa
+Consulte o guia detalhado de uso, funcionalidades e banco de dados em **[MANUAL.md](MANUAL.md)**.
 
-- **Painel Administrativo (`/adm`):**
-  - **Login:** `admin`
-  - **Senha:** `123456`
-- **Módulo de Lançamentos Celular (`/lancamentos`):**
-  - **Login:** `joao` | **Senha:** `123`
-  - **Login:** `maria` | **Senha:** `123`
+## Banco de Dados (Supabase)
+Execute o script **[supabase_schema.sql](supabase_schema.sql)** no **SQL Editor** do Supabase (seguro para bancos já em uso: cria apenas tabelas/colunas novas sem alterar dados existentes).

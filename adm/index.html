@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-adm-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-adm-180.png" />
-  <link rel="stylesheet" href="../css/styles.css" />
+  <link rel="stylesheet" href="../css/styles.css?v=1.2.0" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -70,6 +70,7 @@
       <button type="button" class="adm-tab-btn" data-tab="tab-relatorios">4. Relatórios (PDF Paisagem / .XLSX)</button>
       <button type="button" class="adm-tab-btn" data-tab="tab-cadastros">5. Cadastros e Valores</button>
       <button type="button" class="adm-tab-btn" data-tab="tab-armazenamento">6. Retenção (30d) & Nuvem</button>
+      <button type="button" class="adm-tab-btn forn-tab" data-tab="tab-fornecedores">7. 📦 Fornecedores / Produtos</button>
     </nav>
 
     <main class="adm-container">
@@ -548,6 +549,12 @@
                 <option value="ADM">Administrador Completo (ADM + Celular)</option>
               </select>
             </div>
+            <div style="display:flex; align-items:center; min-height:44px;">
+              <label style="display:flex; align-items:center; gap:8px; font-size:0.84rem; font-weight:700; color:#047857; cursor:pointer;">
+                <input type="checkbox" id="usr-pode-forn" />
+                Pode lançar Fornecedores/Produtos no celular
+              </label>
+            </div>
             <div>
               <button type="submit" class="btn btn-success" style="width:100%;">Salvar Usuário</button>
             </div>
@@ -560,6 +567,7 @@
                   <th>Login</th>
                   <th>Senha</th>
                   <th>Módulo / Perfil</th>
+                  <th>Fornecedores</th>
                   <th>Status</th>
                   <th>Ações</th>
                 </tr>
@@ -635,6 +643,398 @@
           <div id="supa-feedback" class="toast-feedback hidden"></div>
         </div>
       </section>
+
+      <!-- ABA 7: FORNECEDORES E PRODUTOS (SEPARADO DOS SERVIÇOS DE COLABORADORES) -->
+      <section id="tab-fornecedores" class="adm-tab-pane hidden">
+        <div class="subtabs-bar no-print">
+          <button type="button" class="btn btn-success btn-sm forn-subtab-btn" data-forn-subtab="sub-forn-lancamentos">1. Lançamentos de Fornecedores</button>
+          <button type="button" class="btn btn-outline btn-sm forn-subtab-btn" data-forn-subtab="sub-forn-recibos">2. Recibos de Fornecedores (PDF)</button>
+          <button type="button" class="btn btn-outline btn-sm forn-subtab-btn" data-forn-subtab="sub-forn-relatorios">3. Relatório de Fornecedores (PDF / Excel)</button>
+          <button type="button" class="btn btn-outline btn-sm forn-subtab-btn" data-forn-subtab="sub-forn-cadastro">4. Cadastro de Fornecedores</button>
+          <button type="button" class="btn btn-outline btn-sm forn-subtab-btn" data-forn-subtab="sub-forn-compras-avulsas">5. 🧾 Compras Avulsas / Cupons</button>
+        </div>
+
+        <!-- 7.1 LANÇAMENTOS DE FORNECEDORES -->
+        <div id="sub-forn-lancamentos" class="forn-subpane">
+          <div class="kpi-grid">
+            <div class="kpi-card" style="border-left-color:#047857;">
+              <div class="kpi-label">Total Fornecedores (Filtro)</div>
+              <div class="kpi-value" id="kpi-forn-total">R$ 0,00</div>
+              <div class="kpi-sub" id="kpi-forn-qtd">0 lançamentos</div>
+            </div>
+            <div class="kpi-card pending">
+              <div class="kpi-label">Fornecedores Pendentes</div>
+              <div class="kpi-value" id="kpi-forn-pendente">R$ 0,00</div>
+              <div class="kpi-sub" id="kpi-forn-qtd-pendente">0 pendentes</div>
+            </div>
+            <div class="kpi-card paid">
+              <div class="kpi-label">Fornecedores Pagos</div>
+              <div class="kpi-value" id="kpi-forn-pago">R$ 0,00</div>
+              <div class="kpi-sub" id="kpi-forn-qtd-pago">0 pagos</div>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h2 class="panel-title">Lançamentos de Produtos / Fornecedores</h2>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btn-forn-quitar-lote" class="btn btn-success btn-sm">Quitar Pendentes Filtrados</button>
+                <button type="button" id="btn-forn-export-xlsx" class="btn btn-outline btn-sm">Exportar (.xlsx)</button>
+              </div>
+            </div>
+
+            <div class="filters-grid">
+              <div>
+                <label class="form-label">Data Inicial</label>
+                <input type="date" id="forn-filtro-ini" class="form-control" />
+              </div>
+              <div>
+                <label class="form-label">Data Final</label>
+                <input type="date" id="forn-filtro-fim" class="form-control" />
+              </div>
+              <div>
+                <label class="form-label">Empresa</label>
+                <select id="forn-filtro-empresa" class="form-control"></select>
+              </div>
+              <div>
+                <label class="form-label">Fornecedor</label>
+                <select id="forn-filtro-fornecedor" class="form-control"></select>
+              </div>
+              <div>
+                <label class="form-label">Forma Pagamento</label>
+                <select id="forn-filtro-forma" class="form-control">
+                  <option value="TODAS">Todas</option>
+                  <option value="PIX">PIX</option>
+                  <option value="Cartão de Crédito">Cartão de Crédito</option>
+                  <option value="Cartão de Débito">Cartão de Débito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Pagamento</label>
+                <select id="forn-filtro-pag" class="form-control">
+                  <option value="TODOS">Todos</option>
+                  <option value="PENDENTE">Pendentes</option>
+                  <option value="PAGO">Pagos</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Situação</label>
+                <select id="forn-filtro-sit" class="form-control">
+                  <option value="ATIVO">Somente Ativos</option>
+                  <option value="CANCELADO">Cancelados</option>
+                  <option value="TODOS">Todos</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table mobile-cards">
+                <thead>
+                  <tr>
+                    <th>Data Compra</th>
+                    <th>Fornecedor / PIX</th>
+                    <th>Empresa</th>
+                    <th>Produtos / Descrição</th>
+                    <th>Forma Pagto</th>
+                    <th>Valor</th>
+                    <th>Pagamento / Data</th>
+                    <th>Situação</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-forn-lancamentos"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7.2 RECIBOS DE FORNECEDORES (PDF) -->
+        <div id="sub-forn-recibos" class="forn-subpane hidden">
+          <div class="panel-card no-print">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Recibos de Pagamento a Fornecedores (Separados por Fornecedor e Empresa)</h2>
+                <p style="font-size:0.84rem; color:#475569; margin-top:2px;">
+                  Exibe Chave PIX, Forma de Pagamento, itens lançados e campo em branco para preenchimento manual da data de pagamento.
+                </p>
+              </div>
+              <button type="button" id="btn-imprimir-recibos-forn" class="btn btn-success">
+                Imprimir / Salvar Recibos de Fornecedores em PDF
+              </button>
+            </div>
+
+            <div class="filters-grid">
+              <div>
+                <label class="form-label">Data Inicial</label>
+                <input type="date" id="rec-forn-ini" class="form-control" />
+              </div>
+              <div>
+                <label class="form-label">Data Final</label>
+                <input type="date" id="rec-forn-fim" class="form-control" />
+              </div>
+              <div>
+                <label class="form-label">Fornecedor</label>
+                <select id="rec-forn-fornecedor" class="form-control"></select>
+              </div>
+              <div>
+                <label class="form-label">Empresa</label>
+                <select id="rec-forn-empresa" class="form-control"></select>
+              </div>
+              <div>
+                <label class="form-label">Forma Pagamento</label>
+                <select id="rec-forn-forma" class="form-control">
+                  <option value="TODAS">Todas</option>
+                  <option value="PIX">PIX</option>
+                  <option value="Cartão de Crédito">Cartão de Crédito</option>
+                  <option value="Cartão de Débito">Cartão de Débito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Status Pagamento</label>
+                <select id="rec-forn-pag" class="form-control">
+                  <option value="TODOS">Todos os Ativos</option>
+                  <option value="PENDENTE">Somente Pendentes</option>
+                  <option value="PAGO">Somente Pagos</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="container-recibos-fornecedores" class="recibos-wrapper"></div>
+        </div>
+
+        <!-- 7.3 RELATÓRIO SEPARADO DE FORNECEDORES (PDF PAISAGEM / EXCEL) -->
+        <div id="sub-forn-relatorios" class="forn-subpane hidden">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Relatório de Fornecedores</h2>
+                <p style="font-size:0.84rem; color:#475569;">
+                  Inclui Chave PIX, Forma de Pagamento, Situação e Data de Pagamento.
+                </p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btn-rel-forn-pdf" class="btn btn-primary">
+                  Baixar Relatório Fornecedores PDF (Paisagem)
+                </button>
+                <button type="button" id="btn-rel-forn-xlsx" class="btn btn-success">
+                  Baixar Excel Fornecedores (.xlsx)
+                </button>
+              </div>
+            </div>
+
+            <div class="filters-grid">
+              <div>
+                <label class="form-label">Data Inicial</label>
+                <input type="date" id="rel-forn-ini" class="form-control" />
+              </div>
+              <div>
+                <label class="form-label">Data Final</label>
+                <input type="date" id="rel-forn-fim" class="form-control" />
+              </div>
+              <div>
+                <label class="form-label">Empresa</label>
+                <select id="rel-forn-empresa" class="form-control"></select>
+              </div>
+              <div>
+                <label class="form-label">Fornecedor</label>
+                <select id="rel-forn-fornecedor" class="form-control"></select>
+              </div>
+              <div>
+                <label class="form-label">Forma Pagamento</label>
+                <select id="rel-forn-forma" class="form-control">
+                  <option value="TODAS">Todas</option>
+                  <option value="PIX">PIX</option>
+                  <option value="Cartão de Crédito">Cartão de Crédito</option>
+                  <option value="Cartão de Débito">Cartão de Débito</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Status Pagamento</label>
+                <select id="rel-forn-pag" class="form-control">
+                  <option value="TODOS">Todos (Pagos + Pendentes)</option>
+                  <option value="PENDENTE">Somente Pendentes</option>
+                  <option value="PAGO">Somente Pagos</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table mobile-cards">
+                <thead>
+                  <tr>
+                    <th>Data Compra</th>
+                    <th>Fornecedor</th>
+                    <th>Chave PIX</th>
+                    <th>Empresa</th>
+                    <th>Produtos / Descrição</th>
+                    <th>Forma Pagto</th>
+                    <th>Situação</th>
+                    <th>Data Pagamento</th>
+                    <th>Valor (R$)</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-rel-fornecedores"></tbody>
+              </table>
+            </div>
+
+            <div style="margin-top: 16px; padding: 16px; border-radius: 10px; background: #ecfdf5; border: 2px solid #047857; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+              <div>
+                <div style="font-size: 0.8rem; font-weight: 700; color: #065f46; text-transform: uppercase;">Resumo Financeiro de Fornecedores no Período</div>
+                <div id="rel-forn-resumo-detalhe" style="font-size: 0.9rem; color: #0f172a; margin-top: 4px;">0 lançamentos</div>
+              </div>
+              <div style="font-size: 1.25rem; font-weight: 800; color: #047857;">
+                TOTAL FORNECEDORES: <span id="rel-forn-valor-total">R$ 0,00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7.4 CADASTRO DE FORNECEDORES -->
+        <div id="sub-forn-cadastro" class="forn-subpane panel-card hidden">
+          <div class="panel-header">
+            <h3 class="panel-title">Cadastro de Fornecedores (Nome, Chave PIX e Contato)</h3>
+          </div>
+          <form id="form-cad-fornecedor" class="filters-grid" style="background:#f8fafc; padding:14px; border-radius:10px; border:1px solid #e2e8f0;">
+            <input type="hidden" id="forn-cad-id" />
+            <div>
+              <label class="form-label">Nome do Fornecedor</label>
+              <input type="text" id="forn-cad-nome" class="form-control" placeholder="Ex: Hortifruti Boa Mesa" required />
+            </div>
+            <div>
+              <label class="form-label">Chave PIX</label>
+              <input type="text" id="forn-cad-pix" class="form-control" placeholder="CPF, CNPJ, e-mail, celular ou chave aleatória" />
+            </div>
+            <div>
+              <label class="form-label">CNPJ / CPF (Opcional)</label>
+              <input type="text" id="forn-cad-doc" class="form-control" placeholder="00.000.000/0001-00" />
+            </div>
+            <div>
+              <label class="form-label">Telefone (Opcional)</label>
+              <input type="text" id="forn-cad-tel" class="form-control" placeholder="(00) 00000-0000" />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-success" style="width:100%;">Salvar Fornecedor</button>
+            </div>
+          </form>
+          <div class="table-responsive">
+            <table class="data-table mobile-cards">
+              <thead>
+                <tr>
+                  <th>Fornecedor</th>
+                  <th>Chave PIX</th>
+                  <th>CNPJ / CPF</th>
+                  <th>Telefone</th>
+                  <th>Status</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-cad-fornecedores"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 7.5 COMPRAS AVULSAS / CUPONS / COMPROVANTES (RELATÓRIO SEPARADO POR EMPRESA) -->
+        <div id="sub-forn-compras-avulsas" class="forn-subpane hidden">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Relatório de Compras e Comprovantes</h2>
+                <p style="font-size:0.84rem; color:#475569;">
+                  Organizado por empresa. Compras marcadas para mais de uma empresa já aparecem divididas igualmente.
+                </p>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btn-cmp-pdf" class="btn btn-primary btn-sm">
+                  Baixar PDF Paisagem (Compras)
+                </button>
+                <button type="button" id="btn-cmp-xlsx" class="btn btn-success btn-sm">
+                  Baixar Excel por Empresa (.xlsx)
+                </button>
+              </div>
+            </div>
+
+            <div class="filters-grid">
+              <div>
+                <label class="form-label">Data Inicial</label>
+                <input type="date" id="cmp-filtro-ini" class="form-control" />
+              </div>
+              <div>
+                <label class="form-label">Data Final</label>
+                <input type="date" id="cmp-filtro-fim" class="form-control" />
+              </div>
+              <div>
+                <label class="form-label">Empresa</label>
+                <select id="cmp-filtro-empresa" class="form-control"></select>
+              </div>
+              <div>
+                <label class="form-label">Tipo de Documento</label>
+                <select id="cmp-filtro-tipo" class="form-control">
+                  <option value="TODOS">Todos os Tipos</option>
+                  <option value="Cupom Fiscal">Cupom Fiscal</option>
+                  <option value="Nota Fiscal">Nota Fiscal</option>
+                  <option value="Comprovante Cartão">Comprovante Cartão</option>
+                  <option value="Recibo">Recibo</option>
+                  <option value="Sem Comprovante">Sem Comprovante</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Forma Pagamento</label>
+                <select id="cmp-filtro-forma" class="form-control">
+                  <option value="TODAS">Todas</option>
+                  <option value="Cartão de Crédito">Cartão de Crédito</option>
+                  <option value="Cartão de Débito">Cartão de Débito</option>
+                  <option value="PIX">PIX</option>
+                  <option value="Dinheiro">Dinheiro</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Situação</label>
+                <select id="cmp-filtro-sit" class="form-control">
+                  <option value="ATIVO">Somente Ativos</option>
+                  <option value="CANCELADO">Cancelados</option>
+                  <option value="TODOS">Todos</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Resumo por Empresa -->
+            <div id="cmp-resumo-empresas" class="kpi-grid" style="margin-bottom:16px;"></div>
+
+            <div class="table-responsive">
+              <table class="data-table mobile-cards">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Empresa</th>
+                    <th>Tipo Doc.</th>
+                    <th>Nº Comprovante</th>
+                    <th>Estabelecimento / Descrição</th>
+                    <th>Forma Pagto</th>
+                    <th>Rateio</th>
+                    <th>Valor Empresa</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-cmp-avulsas"></tbody>
+              </table>
+            </div>
+
+            <div style="margin-top: 16px; padding: 16px; border-radius: 10px; background: #ecfdf5; border: 2px solid #047857; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+              <div>
+                <div style="font-size: 0.8rem; font-weight: 700; color: #065f46; text-transform: uppercase;">Total de Compras Avulsas / Cupons no Período</div>
+                <div id="cmp-resumo-detalhe" style="font-size: 0.9rem; color: #0f172a; margin-top: 4px;">0 lançamentos</div>
+              </div>
+              <div style="font-size: 1.25rem; font-weight: 800; color: #047857;">
+                TOTAL GERAL: <span id="cmp-valor-total">R$ 0,00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -705,10 +1105,10 @@
     </div>
   </div>
 
-  <script src="../js/config.js"></script>
-  <script src="../js/db.js"></script>
-  <script src="../js/adm.js"></script>
-  <script src="../js/pwa.js"></script>
+  <script src="../js/config.js?v=1.2.0"></script>
+  <script src="../js/db.js?v=1.2.0"></script>
+  <script src="../js/adm.js?v=1.2.0"></script>
+  <script src="../js/pwa.js?v=1.2.0"></script>
   <script>
     window.initPwaModule({
       appKey: "adm_painel",
