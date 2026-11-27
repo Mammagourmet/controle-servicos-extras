@@ -26,12 +26,16 @@ document.addEventListener("DOMContentLoaded", async () => {
   const inpColabId = document.getElementById("campo-colaborador");
   const inpBuscaColab = document.getElementById("busca-colaborador");
   const btnLimparColab = document.getElementById("btn-limpar-colaborador");
+  const matchColab = document.getElementById("match-colaborador");
   const listaColab = document.getElementById("lista-colaborador");
   const infoCargo = document.getElementById("info-cargo-colaborador");
 
   const inpEmpId = document.getElementById("campo-empresa");
+  const gridEmpRapido = document.getElementById("grid-empresas-rapido");
+  const buscaEmpWrapper = document.getElementById("busca-empresa-wrapper");
   const inpBuscaEmp = document.getElementById("busca-empresa");
   const btnLimparEmp = document.getElementById("btn-limpar-empresa");
+  const matchEmp = document.getElementById("match-empresa");
   const listaEmp = document.getElementById("lista-empresa");
 
   const inpData = document.getElementById("campo-data");
@@ -69,6 +73,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   const inpFornId = document.getElementById("campo-fornecedor");
   const inpBuscaForn = document.getElementById("busca-fornecedor");
   const btnLimparForn = document.getElementById("btn-limpar-fornecedor");
+  const matchForn = document.getElementById("match-fornecedor");
   const listaForn = document.getElementById("lista-fornecedor");
 
   const inpFornPix = document.getElementById("campo-forn-pix");
@@ -109,30 +114,94 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // ==========================================================================
-  // COMPONENTE DE PESQUISA COM LUPA (AUTOCOMPLETE COMPACTO)
+  // COMPONENTE DE IDENTIFICAÇÃO INTELIGENTE NO CELULAR
+  // - Não abre lista nem seleciona ao tocar/rolar ou fechar o teclado
+  // - Identifica automaticamente quando apenas 1 cadastro corresponde às letras
+  // - Mostra sugestões em bloco logo abaixo (usa click real, nunca mousedown)
   // ==========================================================================
-  function createSearchCombobox({ inputEl, hiddenEl, dropdownEl, clearBtnEl, getItems, onSelect, emptyText }) {
-    function renderDropdown(termo) {
+  function createSearchCombobox({ inputEl, hiddenEl, dropdownEl, matchEl, clearBtnEl, getItems, onSelect, emptyText, minChars = 2 }) {
+    let lastAutoItem = null;
+
+    function filtrarOrdenado(termo) {
       const q = normalizarTexto(termo);
       const items = getItems();
-      const filtrados = q
-        ? items.filter(it => normalizarTexto(it.searchText || it.label).includes(q))
-        : items;
+      if (!q) return [];
+      const comeca = [];
+      const contem = [];
+      for (const it of items) {
+        const lbl = normalizarTexto(it.label);
+        const full = normalizarTexto(it.searchText || it.label);
+        if (lbl.startsWith(q)) comeca.push(it);
+        else if (full.includes(q)) contem.push(it);
+      }
+      return [...comeca, ...contem];
+    }
 
+    function hideMatch() {
+      lastAutoItem = null;
+      if (matchEl) {
+        matchEl.classList.add("hidden");
+        matchEl.innerHTML = "";
+      }
+    }
+
+    function showAutoMatch(item) {
+      lastAutoItem = item;
+      hiddenEl.value = item.id;
+      inputEl.classList.add("selected");
+      dropdownEl.classList.add("hidden");
+      if (matchEl) {
+        matchEl.innerHTML = `
+          <span>✓ Identificado: <strong>${item.displayText || item.label}</strong></span>
+          <button type="button" data-confirm-match="1">Confirmar</button>
+        `;
+        matchEl.classList.remove("hidden");
+      }
+      if (onSelect) onSelect(item);
+    }
+
+    function renderSuggestions(termo) {
+      const q = normalizarTexto(termo);
+      if (q.length < minChars) {
+        dropdownEl.classList.add("hidden");
+        hideMatch();
+        return;
+      }
+
+      const filtrados = filtrarOrdenado(q);
+      if (filtrados.length === 1) {
+        showAutoMatch(filtrados[0]);
+        return;
+      }
+
+      hideMatch();
       if (filtrados.length === 0) {
-        dropdownEl.innerHTML = `<div class="search-empty">${emptyText || "Nenhum resultado encontrado."}</div>`;
-      } else {
-        dropdownEl.innerHTML = filtrados.map(it => `
-          <div class="search-option" data-id="${it.id}">
-            <span class="search-option-title">${it.label}</span>
-            ${it.sub ? `<span class="search-option-sub">${it.sub}</span>` : ""}
+        dropdownEl.innerHTML = `
+          <div class="search-dropdown-header">
+            <span>Nenhum resultado</span>
+            <button type="button" class="search-close-mini" data-close-list="1">Fechar</button>
           </div>
-        `).join("");
+          <div class="search-empty">${emptyText || "Nenhum resultado encontrado."}</div>
+        `;
+      } else {
+        const top = filtrados.slice(0, 5);
+        dropdownEl.innerHTML = `
+          <div class="search-dropdown-header">
+            <span>${filtrados.length} encontrado(s) — toque para escolher:</span>
+            <button type="button" class="search-close-mini" data-close-list="1">Fechar</button>
+          </div>
+          ${top.map(it => `
+            <button type="button" class="search-option" data-id="${it.id}">
+              <span class="search-option-title">${it.label}</span>
+              ${it.sub ? `<span class="search-option-sub">${it.sub}</span>` : ""}
+            </button>
+          `).join("")}
+        `;
       }
       dropdownEl.classList.remove("hidden");
     }
 
-    function selectById(id) {
+    function selectById(id, closeKeyboard = true) {
       const item = getItems().find(it => it.id === id);
       if (!item) return;
       hiddenEl.value = item.id;
@@ -140,6 +209,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       inputEl.classList.add("selected");
       clearBtnEl.classList.remove("hidden");
       dropdownEl.classList.add("hidden");
+      hideMatch();
+      if (closeKeyboard) inputEl.blur();
       if (onSelect) onSelect(item);
     }
 
@@ -149,47 +220,55 @@ document.addEventListener("DOMContentLoaded", async () => {
       inputEl.classList.remove("selected");
       clearBtnEl.classList.add("hidden");
       dropdownEl.classList.add("hidden");
+      hideMatch();
       if (onSelect) onSelect(null);
-      if (focusInput) {
-        inputEl.focus();
-        renderDropdown("");
-      }
+      if (focusInput) inputEl.focus();
     }
-
-    inputEl.addEventListener("focus", () => {
-      renderDropdown(hiddenEl.value ? "" : inputEl.value);
-    });
 
     inputEl.addEventListener("input", () => {
       hiddenEl.value = "";
       inputEl.classList.remove("selected");
       clearBtnEl.classList.toggle("hidden", inputEl.value.length === 0);
-      renderDropdown(inputEl.value);
       if (onSelect) onSelect(null);
+      renderSuggestions(inputEl.value);
     });
 
-    dropdownEl.addEventListener("mousedown", (e) => {
-      e.preventDefault(); // Evita perder foco antes do clique registrar no celular/desktop
-      const opt = e.target.closest(".search-option");
-      if (opt) selectById(opt.dataset.id);
-    });
-
-    clearBtnEl.addEventListener("click", () => clearSelection(true));
-
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".search-combobox") || !inputEl.parentElement.contains(e.target)) {
-        dropdownEl.classList.add("hidden");
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && lastAutoItem) {
+        e.preventDefault();
+        selectById(lastAutoItem.id, true);
       }
     });
 
-    return { selectById, clearSelection, renderDropdown };
+    // Usa click real (nunca mousedown) para não selecionar por engano ao rolar ou fechar o teclado
+    dropdownEl.addEventListener("click", (e) => {
+      const btnClose = e.target.closest("button[data-close-list]");
+      if (btnClose) {
+        dropdownEl.classList.add("hidden");
+        inputEl.blur();
+        return;
+      }
+      const opt = e.target.closest(".search-option");
+      if (opt) selectById(opt.dataset.id, true);
+    });
+
+    if (matchEl) {
+      matchEl.addEventListener("click", () => {
+        if (lastAutoItem) selectById(lastAutoItem.id, true);
+      });
+    }
+
+    clearBtnEl.addEventListener("click", () => clearSelection(true));
+
+    return { selectById, clearSelection };
   }
 
-  // Instâncias dos campos de pesquisa com lupa
+  // Instâncias dos campos de identificação inteligente
   const comboColab = createSearchCombobox({
     inputEl: inpBuscaColab,
     hiddenEl: inpColabId,
     dropdownEl: listaColab,
+    matchEl: matchColab,
     clearBtnEl: btnLimparColab,
     emptyText: "Colaborador não encontrado. Use '+ Novo Colaborador' acima.",
     getItems: () => {
@@ -209,10 +288,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     onSelect: () => atualizarValorAutomatico()
   });
 
+  // Empresa no Serviço Extra: botões de 1 toque (não abre teclado!); se > 6 empresas, exibe busca também
   const comboEmp = createSearchCombobox({
     inputEl: inpBuscaEmp,
     hiddenEl: inpEmpId,
     dropdownEl: listaEmp,
+    matchEl: matchEmp,
     clearBtnEl: btnLimparEmp,
     emptyText: "Nenhuma empresa encontrada.",
     getItems: () => {
@@ -229,13 +310,58 @@ document.addEventListener("DOMContentLoaded", async () => {
           raw: e
         }));
     },
-    onSelect: () => atualizarValorAutomatico()
+    onSelect: (item) => {
+      marcarBotaoEmpresaRapida(item ? item.id : "");
+      atualizarValorAutomatico();
+    }
   });
+
+  function marcarBotaoEmpresaRapida(empresaId) {
+    if (!gridEmpRapido) return;
+    gridEmpRapido.querySelectorAll(".emp-quick-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.empId === empresaId);
+    });
+  }
+
+  function renderEmpresasRapidasSE() {
+    if (!gridEmpRapido) return;
+    const store = window.DB.loadLocalStore();
+    const empresas = (store.empresas || [])
+      .filter(e => e.ativo !== false)
+      .sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
+
+    const empAtual = inpEmpId.value;
+    gridEmpRapido.innerHTML = empresas.map(e => `
+      <button type="button" class="emp-quick-btn ${e.id === empAtual ? "active" : ""}" data-emp-id="${e.id}">
+        ${e.nome}
+      </button>
+    `).join("");
+
+    if (buscaEmpWrapper) {
+      buscaEmpWrapper.classList.toggle("hidden", empresas.length <= 6);
+    }
+  }
+
+  if (gridEmpRapido) {
+    gridEmpRapido.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-emp-id]");
+      if (!btn) return;
+      const empId = btn.dataset.empId;
+      inpEmpId.value = empId;
+      if (inpBuscaEmp) {
+        inpBuscaEmp.value = btn.textContent.trim();
+        inpBuscaEmp.classList.add("selected");
+      }
+      marcarBotaoEmpresaRapida(empId);
+      atualizarValorAutomatico();
+    });
+  }
 
   const comboForn = createSearchCombobox({
     inputEl: inpBuscaForn,
     hiddenEl: inpFornId,
     dropdownEl: listaForn,
+    matchEl: matchForn,
     clearBtnEl: btnLimparForn,
     emptyText: "Fornecedor não encontrado. Use '+ Novo Fornecedor' acima.",
     getItems: () => {
@@ -944,6 +1070,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       definirDataHoje(inpFornData);
       definirDataHoje(inpCmpData);
       carregarCargosCadastroRapido();
+      renderEmpresasRapidasSE();
       renderEmpresasRateio();
       renderEmpresasRateioFornecedor();
 
@@ -993,8 +1120,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (!inpEmpId.value) {
-      mostrarFeedback("Pesquise e selecione a empresa na lista.", "error");
-      inpBuscaEmp.focus();
+      mostrarFeedback("Toque na empresa onde o colaborador trabalhou.", "error");
       return;
     }
 
@@ -1034,6 +1160,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       formLancamento.reset();
       comboColab.clearSelection(false);
       comboEmp.clearSelection(false);
+      marcarBotaoEmpresaRapida("");
       inpData.value = dataMantida;
       infoCargo.classList.add("hidden");
       infoValorBadge.textContent = "Selecione o colaborador e a empresa para preencher automaticamente.";

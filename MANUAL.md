@@ -18,12 +18,12 @@ Ele é dividido em **dois módulos independentes** que compartilham o mesmo banc
 
 ### 2.1. Serviços Extras (Colaboradores)
 - **Acesso:** usuários com perfil `LANCADOR` ou `ADM`.
-- **Campo 1 — Colaborador (Busca com Lupa 🔍):**
-  - Ao digitar as primeiras letras (sem precisar de acentos), abre uma lista compacta logo abaixo do campo mostrando nome, cargo e documento.
-  - Botão `×` limpa a seleção rapidamente.
-  - Botão **`+ Novo Colaborador`** permite cadastrar rapidamente Nome, CPF/RG e Cargo direto pelo celular.
-- **Campo 2 — Empresa (Busca com Lupa 🔍):**
-  - Pesquisa instantânea pelas primeiras letras, sem abrir listas de tela inteira.
+- **Campo 1 — Colaborador (Identificação Inteligente):**
+  - Ao digitar **2 ou mais letras**, busca automaticamente dando prioridade aos nomes que começam com o que foi digitado.
+  - Se apenas **1 colaborador** corresponder, o sistema **já identifica automaticamente** (`✓ Identificado: Nome (Cargo)` e preenche o cargo/valor), sem lista flutuante cobrindo a tela. Se houver mais de 1 parecido, mostra até 5 botões grandes em bloco logo abaixo (com botão `Fechar`), evitando seleção acidental ao fechar o teclado ou rolar a tela.
+  - Botão `×` limpa a seleção rapidamente e `+ Novo Colaborador` permite cadastrar Nome, CPF/RG e Cargo na hora.
+- **Campo 2 — Empresa (Botões de 1 Toque):**
+  - Exibe botões grandes com os nomes das empresas para seleção com **1 toque** (sem precisar abrir o teclado); caso haja mais de 6 empresas ativas, libera também o campo de busca inteligente.
 - **Campos 3 a 6:**
   - Data do trabalho (padrão: data atual), Turno (`Manhã`, `Tarde` ou `Noite`), Motivo da solicitação e Valor do serviço (preenchido automaticamente cruzando **Empresa + Cargo** na Tabela de Valores, permitindo ajuste manual com registro no histórico).
 
