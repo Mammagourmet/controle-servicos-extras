@@ -215,4 +215,4 @@ CREATE POLICY "Acesso App Compras Avulsas" ON public.compras_avulsas FOR ALL USI
 -- Inserir usuário Administrador inicial (Login: admin / Senha: 123456)
 INSERT INTO public.usuarios (id, nome, login, senha, perfil, pode_lancar_fornecedor, ativo)
 VALUES ('usr_admin_1', 'Administrador Geral', 'admin', '123456', 'ADM', true, true)
-ON CONFLICT (login) DO NOTHING;
+ON CONFLICT DO NOTHING;
