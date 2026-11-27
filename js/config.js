@@ -8,5 +8,5 @@ window.APP_CONFIG = {
   // Modo produção: conectado ao Supabase. Mude para true apenas para testes locais isolados.
   LOCAL_SANDBOX_MODE: false,
   RETENCAO_DIAS: 30,
-  VERSAO: "1.2.4"
+  VERSAO: "1.2.5"
 };

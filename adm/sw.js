@@ -1,4 +1,4 @@
-const CACHE_NAME = "adm-servicos-extras-v7";
+const CACHE_NAME = "adm-servicos-extras-v8";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

@@ -906,10 +906,10 @@ body.dock-open {
 }
 
 .adm-container {
-  max-width: 1280px;
+  max-width: 1480px;
   width: 100%;
   margin: 0 auto;
-  padding: 18px 14px 56px;
+  padding: 18px 20px 56px;
 }
 
 .kpi-grid {
@@ -989,6 +989,10 @@ body.dock-open {
   align-items: end;
 }
 
+.filters-grid > div {
+  min-width: 0;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -1057,21 +1061,38 @@ body.dock-open {
 table.data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.88rem;
+  font-size: 0.83rem;
 }
 
 table.data-table th,
 table.data-table td {
-  padding: 10px 12px;
+  padding: 9px 8px;
   text-align: left;
   border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
 }
 
 table.data-table th {
   background: #f8fafc;
   font-weight: 700;
   color: #334155;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.25;
+}
+
+table.data-table td {
+  overflow-wrap: anywhere;
+}
+
+table.data-table th:last-child,
+table.data-table td:last-child {
+  text-align: right;
+}
+
+@media (min-width: 769px) {
+  table.data-table th:last-child {
+    min-width: 170px;
+  }
 }
 
 table.data-table tr:hover td {
