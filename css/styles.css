@@ -1061,12 +1061,12 @@ body.dock-open {
 table.data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.83rem;
+  font-size: 0.78rem;
 }
 
 table.data-table th,
 table.data-table td {
-  padding: 9px 8px;
+  padding: 8px 6px;
   text-align: left;
   border-bottom: 1px solid #e2e8f0;
   vertical-align: middle;
@@ -1078,10 +1078,13 @@ table.data-table th {
   color: #334155;
   white-space: normal;
   line-height: 1.25;
+  font-size: 0.76rem;
 }
 
 table.data-table td {
-  overflow-wrap: anywhere;
+  word-break: normal;
+  overflow-wrap: break-word;
+  line-height: 1.35;
 }
 
 table.data-table th:last-child,
@@ -1090,8 +1093,20 @@ table.data-table td:last-child {
 }
 
 @media (min-width: 769px) {
+  table.data-table td:first-child,
+  table.data-table td[data-label="Turno"],
+  table.data-table td[data-label="Valor"] > div > strong {
+    white-space: nowrap;
+  }
+
   table.data-table th:last-child {
-    min-width: 170px;
+    min-width: 150px;
+  }
+
+  table.data-table .btn-sm {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    min-height: 28px;
   }
 }
 
@@ -1101,11 +1116,12 @@ table.data-table tr:hover td {
 
 .status-pill {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 3px 7px;
   border-radius: 999px;
-  font-size: 0.74rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .status-pill.pago,
