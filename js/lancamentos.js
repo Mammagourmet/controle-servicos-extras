@@ -31,8 +31,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   const infoCargo = document.getElementById("info-cargo-colaborador");
 
   const inpEmpId = document.getElementById("campo-empresa");
-  const gridEmpRapido = document.getElementById("grid-empresas-rapido");
-  const buscaEmpWrapper = document.getElementById("busca-empresa-wrapper");
   const inpBuscaEmp = document.getElementById("busca-empresa");
   const btnLimparEmp = document.getElementById("btn-limpar-empresa");
   const matchEmp = document.getElementById("match-empresa");
@@ -288,7 +286,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     onSelect: () => atualizarValorAutomatico()
   });
 
-  // Empresa no Serviço Extra: botões de 1 toque (não abre teclado!); se > 6 empresas, exibe busca também
+  // Empresa no Serviço Extra: mesmo padrão de identificação inteligente do Campo 1
   const comboEmp = createSearchCombobox({
     inputEl: inpBuscaEmp,
     hiddenEl: inpEmpId,
@@ -310,52 +308,8 @@ document.addEventListener("DOMContentLoaded", async () => {
           raw: e
         }));
     },
-    onSelect: (item) => {
-      marcarBotaoEmpresaRapida(item ? item.id : "");
-      atualizarValorAutomatico();
-    }
+    onSelect: () => atualizarValorAutomatico()
   });
-
-  function marcarBotaoEmpresaRapida(empresaId) {
-    if (!gridEmpRapido) return;
-    gridEmpRapido.querySelectorAll(".emp-quick-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.empId === empresaId);
-    });
-  }
-
-  function renderEmpresasRapidasSE() {
-    if (!gridEmpRapido) return;
-    const store = window.DB.loadLocalStore();
-    const empresas = (store.empresas || [])
-      .filter(e => e.ativo !== false)
-      .sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
-
-    const empAtual = inpEmpId.value;
-    gridEmpRapido.innerHTML = empresas.map(e => `
-      <button type="button" class="emp-quick-btn ${e.id === empAtual ? "active" : ""}" data-emp-id="${e.id}">
-        ${e.nome}
-      </button>
-    `).join("");
-
-    if (buscaEmpWrapper) {
-      buscaEmpWrapper.classList.toggle("hidden", empresas.length <= 6);
-    }
-  }
-
-  if (gridEmpRapido) {
-    gridEmpRapido.addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-emp-id]");
-      if (!btn) return;
-      const empId = btn.dataset.empId;
-      inpEmpId.value = empId;
-      if (inpBuscaEmp) {
-        inpBuscaEmp.value = btn.textContent.trim();
-        inpBuscaEmp.classList.add("selected");
-      }
-      marcarBotaoEmpresaRapida(empId);
-      atualizarValorAutomatico();
-    });
-  }
 
   const comboForn = createSearchCombobox({
     inputEl: inpBuscaForn,
@@ -1070,7 +1024,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       definirDataHoje(inpFornData);
       definirDataHoje(inpCmpData);
       carregarCargosCadastroRapido();
-      renderEmpresasRapidasSE();
       renderEmpresasRateio();
       renderEmpresasRateioFornecedor();
 
@@ -1120,7 +1073,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     if (!inpEmpId.value) {
-      mostrarFeedback("Toque na empresa onde o colaborador trabalhou.", "error");
+      mostrarFeedback("Digite e identifique a empresa onde o colaborador trabalhou.", "error");
+      inpBuscaEmp.focus();
       return;
     }
 
@@ -1160,7 +1114,6 @@ document.addEventListener("DOMContentLoaded", async () => {
       formLancamento.reset();
       comboColab.clearSelection(false);
       comboEmp.clearSelection(false);
-      marcarBotaoEmpresaRapida("");
       inpData.value = dataMantida;
       infoCargo.classList.add("hidden");
       infoValorBadge.textContent = "Selecione o colaborador e a empresa para preencher automaticamente.";

@@ -11,7 +11,7 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icon-se-192.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="icon-se-180.png" />
-  <link rel="stylesheet" href="../css/styles.css?v=1.2.1" />
+  <link rel="stylesheet" href="../css/styles.css?v=1.2.2" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -77,7 +77,6 @@
           </div>
 
           <div class="search-combobox">
-            <span class="search-icon" aria-hidden="true">🔍</span>
             <input type="text" id="busca-colaborador" class="form-control search-input" placeholder="Digite 2+ letras do nome para identificar..." autocomplete="off" />
             <button type="button" id="btn-limpar-colaborador" class="search-clear-btn hidden" title="Limpar colaborador">&times;</button>
             <input type="hidden" id="campo-colaborador" />
@@ -111,20 +110,18 @@
           </div>
         </div>
 
-        <!-- 2. Empresa onde trabalhou (Botões de 1 toque + busca se houver muitas) -->
+        <!-- 2. Empresa onde trabalhou (Mesmo padrão de identificação do Campo 1) -->
         <div class="form-group">
           <label class="form-label" for="busca-empresa">
             <span class="step-num">2</span>Empresa onde trabalhou
           </label>
-          <div id="grid-empresas-rapido" class="emp-quick-grid"></div>
-          <div id="busca-empresa-wrapper" class="search-combobox hidden" style="margin-top:8px;">
-            <span class="search-icon" aria-hidden="true">🔍</span>
-            <input type="text" id="busca-empresa" class="form-control search-input" placeholder="Digite 2+ letras da empresa..." autocomplete="off" />
+          <div class="search-combobox">
+            <input type="text" id="busca-empresa" class="form-control search-input" placeholder="Digite 2+ letras da empresa para identificar..." autocomplete="off" />
             <button type="button" id="btn-limpar-empresa" class="search-clear-btn hidden" title="Limpar empresa">&times;</button>
+            <input type="hidden" id="campo-empresa" />
             <div id="match-empresa" class="search-auto-match hidden"></div>
             <div id="lista-empresa" class="search-dropdown hidden"></div>
           </div>
-          <input type="hidden" id="campo-empresa" />
         </div>
 
         <!-- 3. Data do trabalho -->
@@ -198,7 +195,6 @@
           </div>
 
           <div class="search-combobox">
-            <span class="search-icon" aria-hidden="true">🔍</span>
             <input type="text" id="busca-fornecedor" class="form-control search-input" placeholder="Digite 2+ letras do fornecedor..." autocomplete="off" />
             <button type="button" id="btn-limpar-fornecedor" class="search-clear-btn hidden" title="Limpar fornecedor">&times;</button>
             <input type="hidden" id="campo-fornecedor" />
@@ -444,10 +440,10 @@
     </section>
   </main>
 
-  <script src="../js/config.js?v=1.2.1"></script>
-  <script src="../js/db.js?v=1.2.1"></script>
-  <script src="../js/lancamentos.js?v=1.2.1"></script>
-  <script src="../js/pwa.js?v=1.2.1"></script>
+  <script src="../js/config.js?v=1.2.2"></script>
+  <script src="../js/db.js?v=1.2.2"></script>
+  <script src="../js/lancamentos.js?v=1.2.2"></script>
+  <script src="../js/pwa.js?v=1.2.2"></script>
   <script>
     window.initPwaModule({
       appKey: "se_extras",
